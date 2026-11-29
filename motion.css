@@ -1,0 +1,109 @@
+/* Continuous motion, native scrolling. No slide sections or snap points. */
+html{scroll-snap-type:none!important;scroll-behavior:smooth}
+body[data-page=home]{padding-bottom:0}
+.header{position:relative}
+.intro{padding-bottom:50px}
+.intro-object{will-change:transform}
+.object-word{transition:transform .42s cubic-bezier(.22,.61,.36,1)}
+.motion-flow{padding-top:38px;padding-bottom:45px;border-top:1px solid var(--border)}
+.motion-heading{padding:30px 0 5px}
+.motion-heading .eyebrow{margin-bottom:21px}
+.motion-heading h2{font-size:clamp(40px,4.7vw,66px);letter-spacing:-2.7px;line-height:1.08}
+.motion-heading h2>span{color:var(--muted)}
+.flow-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:75px;align-items:start;position:relative}
+.flow-copy{list-style:none;margin:0;padding:0 0 0 28px;position:relative;min-width:0}
+.flow-step{min-height:69svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:55px 0;position:relative}
+.step-content{position:relative;z-index:2}
+.flow-label{font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:1.2px;color:var(--muted);display:block;margin-bottom:23px}
+.flow-step h3{font-size:clamp(48px,5vw,72px);line-height:1.05;letter-spacing:-3px;margin-bottom:22px;font-weight:500}
+.flow-step p{font-size:18px;line-height:1.7;color:var(--muted);margin:0 0 25px}
+.flow-step .text-link{font-size:15px}
+.flow-rail{position:absolute;top:16%;bottom:15%;left:0;width:2px;background:var(--border);overflow:hidden}
+.flow-rail>span{display:block;width:100%;height:100%;background:var(--sage);transform:scaleY(1);transform-origin:top}
+.flow-visual{position:sticky;top:12svh;height:min(640px,76svh);min-height:420px;margin-top:65px;isolation:isolate;perspective:1200px;min-width:0}
+.flow-canvas{position:absolute;inset:0;opacity:.23;z-index:-1;pointer-events:none}
+.flow-canvas .presence{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.flow-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d}
+.layer-time,.layer-chat{visibility:hidden;opacity:0;will-change:opacity,transform}
+.flow-portraits{position:relative;width:100%;height:370px;display:flex;align-items:center;justify-content:center;perspective:1000px}
+.floating-portrait{height:300px;width:35%;border-radius:23px;overflow:hidden;position:relative;box-shadow:0 20px 35px #0000001f;flex-shrink:0;transform-style:preserve-3d}
+.floating-portrait img{object-position:50% 25%}
+.floating-portrait::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 55%,#17200ee6);z-index:0}
+.floating-portrait>span{position:absolute;left:17px;bottom:20px;color:#f5f2e8;font-family:'Space Grotesk',sans-serif;font-size:29px;letter-spacing:-1px;line-height:1;z-index:1}
+.floating-portrait:first-child{transform:rotate(-9deg) translateY(20px);margin-right:-17px}
+.floating-portrait:nth-child(2){height:330px;transform:translateZ(35px);z-index:2}
+.floating-portrait:last-child{transform:rotate(9deg) translateY(20px);margin-left:-17px}
+.flow-dial{position:relative;width:min(350px,90%);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--lime);color:var(--ink);box-shadow:10px 17px 0 var(--sage),20px 35px 40px #20251b15}
+.flow-dial>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.flow-dial .dial-track{stroke:#20251b1f;stroke-width:1}
+.flow-dial .dial-progress{stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}
+.flow-dial>div{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.flow-dial strong{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:145px;letter-spacing:-7px;line-height:1}
+.flow-dial>div>span{font-size:14px;margin-top:10px}
+.dial-marker{position:absolute;top:2%;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.flow-chat{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(400px,94%);perspective:1000px}
+.bubble-one,.bubble-two{font-family:'Space Grotesk',sans-serif;font-size:57px;letter-spacing:-1.5px;line-height:1.1;border-radius:32px 32px 32px 5px;padding:18px 32px;background:var(--raised);border:1px solid var(--border);color:var(--text);box-shadow:0 20px 35px #0000000e;align-self:flex-start}
+.bubble-two{border-radius:32px 32px 5px 32px;background:var(--lime);border-color:var(--lime);color:var(--ink);align-self:flex-end}
+.flow-call-line{display:flex;align-items:center;justify-content:space-between;gap:23px;padding:18px 24px;background:var(--raised);border:1px solid var(--border);border-radius:100px;width:100%;margin-top:14px;box-shadow:var(--shadow)}
+.flow-call-line>span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.flow-call-line .wave{max-width:155px;overflow:hidden}
+.flow-ground{position:absolute;bottom:40px;left:15%;right:15%;height:25px;border-radius:50%;background:var(--text);opacity:.07;filter:blur(17px);z-index:-1}
+.flow-inline{display:none}
+.flow-exit{border-top:1px solid var(--border);padding:48px 0 52px;display:flex;justify-content:space-between;gap:30px;align-items:center}
+.flow-exit h2{font-size:42px;line-height:1.15;letter-spacing:-1.5px}
+.creator-invite{border-top:1px solid var(--border)}
+@media(min-width:901px) and (max-width:1100px){.flow-columns{gap:40px}.flow-step h3{font-size:55px;letter-spacing:-2.3px}.flow-step p{font-size:17px}.flow-visual{height:560px;min-height:400px}.floating-portrait{height:260px;border-radius:20px}.floating-portrait:nth-child(2){height:290px}.floating-portrait>span{font-size:25px;left:14px;bottom:17px}.flow-dial{width:290px}.flow-dial strong{font-size:124px}.flow-chat{width:94%}.bubble-one,.bubble-two{font-size:47px}}
+@media(max-width:900px){
+ .motion-flow{padding-top:18px;padding-bottom:10px}
+ .motion-heading{padding:20px 0 12px}
+ .motion-heading h2{font-size:43px;letter-spacing:-1.7px}
+ .motion-heading .eyebrow{font-size:11px;margin-bottom:18px}
+ .flow-columns{display:block}
+ .flow-copy{padding:0}
+ .flow-step{min-height:0;padding:37px 0 43px;border-bottom:1px solid var(--border);display:block}
+ .flow-step:last-of-type{border-bottom:0}
+ .flow-label{font-size:11px;letter-spacing:.9px;margin-bottom:18px}
+ .flow-step h3{font-size:49px;letter-spacing:-2px;line-height:1.07;margin-bottom:19px}
+ .flow-step p{font-size:17px;line-height:1.65;margin-bottom:22px}
+ .flow-rail,.flow-visual{display:none}
+ .flow-inline{display:flex;align-items:center;justify-content:center;width:100%;height:330px;border-radius:27px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-top:30px;padding:20px}
+ .flow-inline .flow-portraits{height:280px;max-width:430px}
+ .flow-inline .floating-portrait{height:225px;width:34%;border-radius:18px}
+ .flow-inline .floating-portrait:nth-child(2){height:250px}
+ .flow-inline .floating-portrait>span{font-size:23px;left:12px;bottom:16px}
+ .flow-inline .floating-portrait:first-child{margin-right:-13px}
+ .flow-inline .floating-portrait:last-child{margin-left:-13px}
+ .flow-inline .flow-dial{width:235px}
+ .flow-inline .flow-dial strong{font-size:107px;letter-spacing:-5px}
+ .flow-inline .flow-dial>div>span{font-size:12px;margin-top:7px}
+ .flow-inline .flow-chat{max-width:330px;gap:12px}
+ .flow-inline .bubble-one,.flow-inline .bubble-two{font-size:39px;padding:14px 25px;border-radius:25px 25px 25px 4px;letter-spacing:-1px}
+ .flow-inline .bubble-two{border-radius:25px 25px 4px 25px}
+ .flow-inline .flow-call-line{padding:13px 18px;margin-top:8px}
+ .flow-inline .flow-call-line .wave{max-width:125px}
+ .flow-inline .flow-call-line>span{font-size:13px}
+ .flow-exit{padding:33px 0 38px;display:block}
+ .flow-exit h2{font-size:35px;letter-spacing:-1px;margin-bottom:25px}
+}
+@media(max-width:380px){.motion-heading h2{font-size:37px}.flow-step h3{font-size:44px}.flow-inline{height:285px;padding:15px}.flow-inline .flow-portraits{height:245px}.flow-inline .floating-portrait{height:190px}.flow-inline .floating-portrait:nth-child(2){height:215px}.flow-inline .floating-portrait>span{font-size:20px;left:10px}.flow-inline .flow-dial{width:211px}.flow-inline .flow-dial strong{font-size:95px}}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ .flow-columns{display:flex;flex-direction:column;gap:0}
+ .flow-copy{width:100%}
+ .flow-step{min-height:52svh;padding:28px 0 32px;display:flex;justify-content:flex-start;border:0}
+ .flow-inline{display:none}
+ .flow-visual{display:block;order:-1;position:sticky;top:0;z-index:4;width:100%;height:clamp(160px,38svh,350px);min-height:0;margin:0 0 24px;background:var(--bg);border-bottom:1px solid var(--border)}
+ .flow-visual::before{content:'';position:absolute;inset:0;background:var(--bg);z-index:-2}
+ .flow-visual .flow-portraits{height:100%;max-width:440px}
+ .flow-visual .floating-portrait{height:72%;max-height:235px;width:30%;border-radius:18px}
+ .flow-visual .floating-portrait:nth-child(2){height:80%;max-height:260px}
+ .flow-visual .floating-portrait>span{font-size:23px;left:12px;bottom:16px}
+ .flow-visual .flow-dial{width:auto;height:74%;max-height:260px}
+ .flow-visual .flow-dial strong{font-size:clamp(70px,13svh,110px);letter-spacing:-4px}
+ .flow-visual .flow-dial>div>span{font-size:12px}
+ .flow-visual .flow-chat{width:min(300px,90%);gap:8px}
+ .flow-visual .bubble-one,.flow-visual .bubble-two{font-size:clamp(24px,5svh,39px);padding:10px 23px;border-radius:24px 24px 24px 5px}
+ .flow-visual .bubble-two{border-radius:24px 24px 5px 24px}
+ .flow-visual .flow-call-line{padding:9px 18px;margin-top:3px}
+ .flow-ground{bottom:12px;height:12px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.intro-object{will-change:auto}.flow-visual{position:relative;top:auto;margin-top:0}.flow-columns{display:block}.flow-visual{display:none}.flow-inline{display:flex;align-items:center;justify-content:center;height:340px;width:100%;max-width:540px;background:var(--surface);padding:25px;border-radius:25px;margin-top:25px}.flow-step{min-height:0;padding-block:35px}.flow-copy{padding:0}.flow-rail{display:none}.flow-inline .flow-portraits{height:300px}.flow-inline .flow-dial{width:260px}.flow-inline .flow-dial strong{font-size:110px}}

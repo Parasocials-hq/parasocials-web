@@ -1,0 +1,35 @@
+/* Fixed floating navigation is reserved for the homepage. */
+@font-face {
+  font-family: 'Parasocials Wordmark'; font-style: normal; font-weight: 600;
+  font-display: swap; src: url('./assets/brand/bricolage-grotesque-600.ttf') format('truetype');
+}
+.brand { font-family: 'Parasocials Wordmark', 'DM Sans', sans-serif; font-weight: 600; letter-spacing: -.045em; }
+body[data-page=home] { padding-top: 88px; }
+body[data-page=home] > header.header {
+  position: fixed; inset: 12px 24px auto; z-index: 100;
+  display: flex; align-items: center; gap: 24px;
+  width: auto; height: 64px; min-height: 64px; margin: 0; padding: 0 22px;
+  border: 1px solid color-mix(in srgb,var(--text) 14%,transparent);
+  border-radius: 999px; background: color-mix(in srgb,var(--bg) 88%,transparent);
+  box-shadow: 0 12px 35px #00000018;
+  backdrop-filter: blur(18px) saturate(120%); -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+body[data-page=home] > header.header > .brand { font-size: 29px; }
+body[data-page=home] > header.header > nav { display: flex; align-items: center; margin: 0 0 0 auto; gap: 8px; font-size: 15px; }
+body[data-page=home] > header.header > nav > a {
+  display: inline-flex; align-items: center; padding: 9px 15px;
+  white-space: nowrap; font-weight: 500; border: 0; border-radius: 999px;
+  color: var(--ink); background: linear-gradient(135deg,#eef9b5,#c6e844 52%,#91a94e);
+}
+@media (max-width: 600px) {
+  body[data-page=home] { padding-top: 76px; }
+  body[data-page=home] > header.header { inset: 10px 14px auto; height: 56px; min-height: 56px; padding: 0 15px; gap: 9px; }
+  body[data-page=home] > header.header > .brand { font-size: 22px; }
+  body[data-page=home] > header.header > nav { gap: 5px; font-size: 11px; }
+  body[data-page=home] > header.header > nav > a { display: inline-flex; padding: 8px 10px; }
+  body[data-page=home] > header.header > .theme-button { min-height: 36px; width: 36px; padding: 0; flex-shrink: 0; }
+  body[data-page=home] > header.header > .theme-button span { display: none; }
+}
+@media (max-width: 420px) {
+  body[data-page=home] > header.header > nav > a[href="./creators.html"] { display: none; }
+}
