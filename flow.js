@@ -1,0 +1,238 @@
+// Shared pieces of the paid flow: creator lookup, sign-in (Google or phone
+// OTP), API calls, Razorpay checkout, toasts. Used by checkout.html (pricing)
+// and call.html (call + after-call).
+(function () {
+  'use strict';
+  const LIVE = window.PARASOCIALS_LIVE;
+  const people = window.PARASOCIALS_CREATORS || {};
+  const params = new URLSearchParams(location.search);
+  const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
+  const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote' })[slug] || slug;
+  const live = LIVE && LIVE.creators[id];
+  const person = people[id];
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  function el(tag, attrs = {}, ...children) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'html') n.innerHTML = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    children.flat().forEach(c => c != null && n.append(c));
+    return n;
+  }
+  const icon = name => {
+    const paths = {
+      back: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      phone: '<path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z" fill="currentColor"/>',
+      end: '<path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85a1 1 0 01-1.4-.02L.29 13.08a1 1 0 010-1.41C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67a1 1 0 010 1.41l-2.48 2.48a1 1 0 01-1.4.02 11.3 11.3 0 00-2.67-1.85 1 1 0 01-.56-.9v-3.1A15 15 0 0012 9z" fill="currentColor"/>',
+      mic: '<path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11z" fill="currentColor"/>',
+      micoff: '<path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5a3 3 0 00-6 0v.18zM4.27 3L3 4.27l6.01 6.01V11a3 3 0 003 3c.22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52a5.1 5.1 0 01-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28a7 7 0 002.54-.9L19.73 21 21 19.73z" fill="currentColor"/>',
+      cc: '<path d="M19 4H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-4a1 1 0 011-1h3a1 1 0 011 1zm7 0h-1.5v-.5h-2v3h2V13H18v1a1 1 0 01-1 1h-3a1 1 0 01-1-1v-4a1 1 0 011-1h3a1 1 0 011 1z" fill="currentColor"/>',
+      speaker: '<path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0014 7.97v8.05A4.5 4.5 0 0016.5 12zM14 3.23v2.06a7 7 0 010 13.42v2.06A9 9 0 0014 3.23z" fill="currentColor"/>',
+      wa: '<path d="M17.5 14.4c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.65.07a8.2 8.2 0 01-2.4-1.48 9 9 0 01-1.66-2.07c-.17-.3 0-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.5h-.57a1.1 1.1 0 00-.8.37 3.3 3.3 0 00-1.04 2.47 5.8 5.8 0 001.2 3.07 13.2 13.2 0 005.08 4.49c.71.3 1.26.49 1.7.63.7.22 1.35.19 1.86.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12 21.8a9.8 9.8 0 01-5-1.37l-.36-.21-3.72.97 1-3.62-.24-.37A9.8 9.8 0 1112 21.8zM20.4 3.6A11.8 11.8 0 001.84 17.8L.16 24l6.33-1.66A11.8 11.8 0 0024 12.18 11.7 11.7 0 0020.4 3.6z" fill="currentColor"/>',
+      x: '<path d="M17.8 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.36 5.77zm-1.08 16.17h1.7L7.37 4.73H5.54z" fill="currentColor"/>',
+      ig: '<path d="M12 7.3a4.7 4.7 0 100 9.4 4.7 4.7 0 000-9.4zm0 7.7a3 3 0 110-6 3 3 0 010 6zm6-7.9a1.1 1.1 0 11-2.2 0 1.1 1.1 0 012.2 0zM21.9 8.2a5.4 5.4 0 00-1.5-3.8 5.4 5.4 0 00-3.8-1.5C15 2.8 9 2.8 7.4 2.9a5.4 5.4 0 00-3.8 1.5 5.4 5.4 0 00-1.5 3.8C2 9.8 2 14.2 2.1 15.8a5.4 5.4 0 001.5 3.8 5.4 5.4 0 003.8 1.5c1.6.1 7.6.1 9.2 0a5.4 5.4 0 003.8-1.5 5.4 5.4 0 001.5-3.8c.1-1.6.1-6 0-7.6zM19.8 18a3.1 3.1 0 01-1.7 1.7c-1.2.5-4 .4-5.3.4s-4.2.1-5.3-.4A3.1 3.1 0 015.8 18c-.5-1.2-.4-4-.4-5.3s-.1-4.2.4-5.3a3.1 3.1 0 011.7-1.7c1.2-.5 4-.4 5.3-.4s4.2-.1 5.3.4a3.1 3.1 0 011.7 1.7c.5 1.2.4 4 .4 5.3s.1 4.2-.4 5.3z" fill="currentColor"/>',
+      more: '<path d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8a3 3 0 10-3-3c0 .2 0 .5.1.7L8 9.8A3 3 0 103 12a3 3 0 005 2.2l7.1 4.2-.1.6a2.9 2.9 0 102.9-2.9z" fill="currentColor"/>',
+    };
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = paths[name] || '';
+    return s;
+  };
+
+  let toastTimer;
+  function toast(msg, kind = 'info', ms = 3800) {
+    let t = $('.toast');
+    if (!t) { t = el('div', { class: 'toast', role: 'status' }); document.body.append(t); }
+    t.textContent = msg; t.dataset.kind = kind; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+
+  // ── session (backend JWT, kept in localStorage) ─────────────────────
+  const AUTH_KEY = 'parasocials-auth';
+  function jwtExp(token) {
+    try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (_) { return 0; }
+  }
+  function getAuth() {
+    try {
+      const a = JSON.parse(localStorage.getItem(AUTH_KEY));
+      if (a && a.token && jwtExp(a.token) - Date.now() > 60_000) return a;
+    } catch (_) {}
+    return null;
+  }
+  function setAuth(a) { try { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); } catch (_) {} }
+  function clearAuth() { try { localStorage.removeItem(AUTH_KEY); } catch (_) {} }
+
+  async function api(path, { method = 'GET', body, auth = true } = {}) {
+    const headers = { 'Accept': 'application/json' };
+    if (body) headers['Content-Type'] = 'application/json';
+    if (auth) {
+      const a = getAuth();
+      if (!a) throw Object.assign(new Error('Please sign in again.'), { code: 'auth' });
+      headers['Authorization'] = `Bearer ${a.token}`;
+    }
+    const res = await fetch(LIVE.apiBase + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (res.status === 401 && auth) { clearAuth(); throw Object.assign(new Error('Your sign-in expired. Please sign in again.'), { code: 'auth' }); }
+    if (!res.ok) throw new Error((data && (data.detail || data.message || data.error)) || `Request failed (${res.status})`);
+    return data;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const old = document.querySelector(`script[src="${src}"]`);
+      if (old) { if (old.dataset.loaded) return resolve(); old.addEventListener('load', resolve); old.addEventListener('error', reject); return; }
+      const s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = () => { s.dataset.loaded = '1'; resolve(); };
+      s.onerror = () => reject(new Error('Could not load a required script. Check your connection.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function activeBooking() {
+    const list = await api('/my-bookings');
+    return (list || []).filter(b => b.influencer_id === live.influencerId && b.remaining_seconds > 20)
+      .sort((a, b) => b.remaining_seconds - a.remaining_seconds)[0] || null;
+  }
+
+  // ── sign-in sheet: Google, or phone number + OTP (Firebase) ─────────
+  function openSheet(content, { onClose } = {}) {
+    const back = el('div', { class: 'sheet-back', role: 'dialog', 'aria-modal': 'true' });
+    const sheet = el('div', { class: 'sheet' }, el('div', { class: 'grab' }), content);
+    back.append(sheet);
+    const close = () => { back.remove(); document.removeEventListener('keydown', onKey); onClose && onClose(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    back.addEventListener('click', e => { if (e.target === back) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.append(back);
+    return { close, sheet };
+  }
+
+  function signIn() {
+    if (getAuth()) return Promise.resolve(getAuth());
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const err = el('p', { class: 'err', role: 'alert', hidden: true });
+      const say = m => { err.hidden = !m; err.textContent = m || ''; };
+      const gbox = el('div', { class: 'gbtn' });
+      const phoneBox = el('div');
+      const body = el('div', {},
+        el('h2', { class: 'h', text: 'One tap and you’re in' }),
+        el('p', { class: 'sub', text: `So ${person.name.split(' ')[0]} knows it’s you next time.` }),
+        gbox, phoneBox, err,
+        el('p', { class: 'note', text: 'We never post anything or share your details.' }));
+      const ui = openSheet(body, { onClose: () => { if (!done) reject(Object.assign(new Error('cancelled'), { quiet: true })); } });
+      const finish = data => {
+        done = true;
+        setAuth({ token: data.access_token, email: data.email || '', phone: data.phone || '', userId: data.user_id });
+        ui.close(); resolve(getAuth());
+      };
+
+      loadScript('https://accounts.google.com/gsi/client').then(() => {
+        google.accounts.id.initialize({
+          client_id: LIVE.googleClientId, auto_select: false, ux_mode: 'popup',
+          callback: async resp => {
+            try { say(''); finish(await api('/auth/google', { method: 'POST', body: { id_token: resp.credential }, auth: false })); }
+            catch (e) { say(`Couldn’t sign you in: ${e.message}`); }
+          },
+        });
+        google.accounts.id.renderButton(gbox, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(340, innerWidth - 40) });
+      }).catch(() => say('Google sign-in couldn’t load. Check your connection.'));
+
+      if (LIVE.firebase) buildPhone(phoneBox, say, finish);
+    });
+  }
+
+  function buildPhone(box, say, finish) {
+    const V = '10.12.5';
+    const num = el('input', { class: 'field', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: '10', placeholder: '98765 43210', 'aria-label': 'Mobile number' });
+    const send = el('button', { class: 'btn2', type: 'button', text: 'Send OTP' });
+    const code = el('input', { class: 'field otp', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '••••••', 'aria-label': 'OTP code' });
+    const verify = el('button', { class: 'btn2', type: 'button', text: 'Verify & continue' });
+    const change = el('button', { class: 'link', type: 'button', text: 'Change number' });
+    const step1 = el('div', {}, el('div', { class: 'phone-row' }, el('span', { class: 'cc', text: '+91' }), num), send);
+    const step2 = el('div', { hidden: true }, el('p', { class: 'sub', style: 'margin:0 0 10px' }), code, verify, el('p', { class: 'note' }, change));
+    const recaptcha = el('div', { id: 'recaptcha-box' });
+    box.append(el('div', { class: 'or', text: 'or use your phone' }), step1, step2, recaptcha);
+    let confirmation = null, verifier = null;
+
+    async function ready() {
+      await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-auth-compat.js`);
+      if (!firebase.apps.length) firebase.initializeApp(LIVE.firebase);
+      if (!verifier) verifier = new firebase.auth.RecaptchaVerifier('recaptcha-box', { size: 'invisible' });
+    }
+    send.addEventListener('click', async () => {
+      const digits = num.value.replace(/\D/g, '');
+      if (!/^[6-9]\d{9}$/.test(digits)) { say('Enter your 10-digit mobile number.'); return; }
+      say(''); send.disabled = true; send.textContent = 'Sending…';
+      try {
+        await ready();
+        confirmation = await firebase.auth().signInWithPhoneNumber(`+91${digits}`, verifier);
+        step1.hidden = true; step2.hidden = false;
+        step2.querySelector('.sub').textContent = `Code sent to +91 ${digits}`;
+        code.focus();
+      } catch (e) {
+        say(e && e.code === 'auth/too-many-requests' ? 'Too many tries. Please wait a bit, or use Google.' : 'Couldn’t send the code. Check the number and try again.');
+        try { verifier && verifier.clear(); } catch (_) {}
+        verifier = null;
+      } finally { send.disabled = false; send.textContent = 'Send OTP'; }
+    });
+    async function doVerify() {
+      const c = code.value.replace(/\D/g, '');
+      if (c.length !== 6 || !confirmation) { say('Enter the 6-digit code.'); return; }
+      say(''); verify.disabled = true; verify.textContent = 'Checking…';
+      try {
+        const cred = await confirmation.confirm(c);
+        const token = await cred.user.getIdToken();
+        finish(await api('/auth/phone', { method: 'POST', body: { id_token: token }, auth: false }));
+      } catch (e) {
+        say(e && e.code === 'auth/invalid-verification-code' ? 'That code isn’t right. Try again.' : `Couldn’t verify: ${e.message || e}`);
+      } finally { verify.disabled = false; verify.textContent = 'Verify & continue'; }
+    }
+    verify.addEventListener('click', doVerify);
+    code.addEventListener('input', () => { if (code.value.replace(/\D/g, '').length === 6) doVerify(); });
+    change.addEventListener('click', () => { step2.hidden = true; step1.hidden = false; code.value = ''; });
+  }
+
+  // ── payment: create order → Razorpay → verify. Resolves with booking id.
+  async function pay(minutes, { extendBookingId, onOpen } = {}) {
+    const notes = { source: location.hostname, site_creator: id };
+    if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
+    const order = await api('/payment/create-order', { method: 'POST', body: {
+      duration_minutes: minutes, influencer_id: live.influencerId, provider_name: 'deepgram', currency: 'INR', notes,
+    } });
+    await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+    const a = getAuth() || {};
+    return new Promise((resolve, reject) => {
+      const rzp = new Razorpay({
+        key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
+        name: 'Parasocials', description: `${minutes} min with ${person.name}`,
+        prefill: { email: a.email || '', contact: a.phone || '' },
+        theme: { color: '#14180f' },
+        handler: async r => {
+          try {
+            const v = await api('/payment/verify-payment', { method: 'POST', body: {
+              razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature,
+            } });
+            resolve(v.booking_id);
+          } catch (e) { reject(new Error(`Payment received, but we couldn’t confirm it (${e.message}). Don’t pay again — contact support.`)); }
+        },
+        modal: { ondismiss: () => reject(Object.assign(new Error('Payment cancelled.'), { quiet: true })) },
+      });
+      rzp.on('payment.failed', r => reject(new Error((r && r.error && r.error.description) || 'Payment failed.')));
+      rzp.open();
+      onOpen && onOpen();
+    });
+  }
+
+  if (live) document.documentElement.style.setProperty('--creator', live.color || '#ff5fa2');
+  window.PS = { LIVE, live, person, id, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, openSheet };
+})();

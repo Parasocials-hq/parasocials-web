@@ -1,6 +1,6 @@
 // Production ("live") settings. Creators listed under `creators` get real
-// Google sign-in, Razorpay payment and a real voice call; every other
-// creator keeps the design preview.
+// sign-in, Razorpay payment and a real voice call; every other creator keeps
+// the design preview.
 window.PARASOCIALS_LIVE = {
   // Backend (FastAPI on AWS). Local pages talk to it too: its CORS allows
   // http://localhost:<any port>.
@@ -12,29 +12,57 @@ window.PARASOCIALS_LIVE = {
   // Google Cloud Console for sign-in to work.
   googleClientId: '783497152481-datgf7bqjloktfr7uqcctevijelu3375.apps.googleusercontent.com',
 
-  // Durations offered on checkout, with display prices in rupees. The
-  // backend's price list (config.package_prices) is the source of truth:
-  // the amount actually charged comes back from /payment/create-order.
-  packages: [
-    { minutes: 1, price: 19 },
-    { minutes: 5, price: 99 },
-    { minutes: 10, price: 189 },
-    { minutes: 20, price: 379 },
-  ],
+  // Phone (OTP) sign-in through Firebase Authentication. These values are
+  // public by design (Firebase web config). null = the phone option is
+  // hidden. The backend needs FIREBASE_PROJECT_ID set to the same project.
+  firebase: null,
 
-  // site id (creators-data.js / URL) → backend influencer_id + languages
+  // Sessions on the pricing page. The backend's price list
+  // (config.package_prices) is the source of truth: the amount actually
+  // charged comes back from /payment/create-order.
+  packages: [
+    { minutes: 1, price: 19, label: 'Quick hi', emoji: '👋', tone: 'lime' },
+    { minutes: 5, price: 99, label: 'Real talk', emoji: '💬', tone: 'pink', badge: 'Most loved' },
+    { minutes: 10, price: 189, label: 'Deep dive', emoji: '🌊', tone: 'violet' },
+    { minutes: 20, price: 379, label: 'Bestie mode', emoji: '💛', tone: 'orange', badge: 'Best value' },
+  ],
+  // Offered in the last seconds of a call, added to the same call.
+  topups: [5, 10],
+
+  // site id (creators-data.js / URL) → backend influencer_id, languages and
+  // a few conversation starters per language.
   creators: {
     'sreemukhi': {
       influencerId: 'sreemukhi',
+      color: '#ff5fa2',
+      tagline: 'Anchor · Actor · Your loudest cheerleader',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'हिन्दी' }],
+      starters: {
+        te: ['బిగ్ బాస్ లో బెస్ట్ మెమరీ ఏంటి?', 'నాకు ఒక కాన్ఫిడెన్స్ టిప్ ఇవ్వు', 'షూటింగ్ లో ఫన్నీ మూమెంట్?'],
+        en: ['What was Bigg Boss really like?', 'Give me one confidence tip', 'Funniest moment on set?'],
+        hi: ['शूटिंग का सबसे मज़ेदार किस्सा?', 'मुझे एक कॉन्फिडेंस टिप दो', 'आपका फेवरेट गाना कौन सा है?'],
+      },
     },
     'swaroop': {
       influencerId: 'swaroop_bevara',
+      color: '#7c5cff',
+      tagline: 'Tech careers, real talk, no fluff',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }],
+      starters: {
+        te: ['ఫస్ట్ జాబ్ ఎలా తెచ్చుకోవాలి?', 'ఏ ప్రాజెక్ట్ చేస్తే బెటర్?', 'కోడింగ్ ఎక్కడ స్టార్ట్ చేయాలి?'],
+        en: ['How do I land my first tech job?', 'Which project should I build?', 'Is AI coming for our jobs?'],
+      },
     },
     'bhagyashree-mote': {
       influencerId: 'bhagyashree_mote',
+      shareSlug: 'bhagyashree',
+      color: '#ff8a3d',
+      tagline: 'Actor · Filmmaker · Marathi at heart',
       languages: [{ code: 'mr', name: 'मराठी' }, { code: 'en', name: 'English' }],
+      starters: {
+        mr: ['तुमचा पहिला शूटिंगचा दिवस कसा होता?', 'अभिनय कसा शिकायचा?', 'तुमचा आवडता मराठी चित्रपट?'],
+        en: ['How did you get into acting?', 'Favourite role so far?', 'Tips for facing the camera?'],
+      },
     },
   },
 };
