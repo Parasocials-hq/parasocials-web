@@ -104,7 +104,7 @@
     }));
     total.textContent = `₹${pkg.price}`;
     note.textContent = 'Secure payment by Razorpay. Prices in INR.';
-    fine.innerHTML = 'Your minutes start once payment is confirmed,<br>so join the call right after paying.';
+    fine.innerHTML = 'Your minutes start when your call connects.<br>Unused bookings stay valid for 30 days.';
 
     // Sign-in block above the pay button.
     const signin = el('div', { class: 'live-signin' });
