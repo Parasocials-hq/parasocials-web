@@ -136,7 +136,7 @@ img { display: block; max-width: 100%; }
 .chip:active { background: var(--ink-3); }
 .chip.sent { opacity: .45; }
 
-.controls { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 22px; }
+.controls { display: flex; justify-content: center; align-items: flex-start; gap: 40px; }
 .controls > div { display: flex; flex-direction: column; align-items: center; }
 .ctl { width: 58px; height: 58px; border-radius: 50%; background: var(--ink-2); border: 1px solid var(--line); display: grid; place-items: center; }
 .ctl svg { width: 24px; height: 24px; }

@@ -33,11 +33,9 @@
 
   const muteBtn = el('button', { class: 'ctl', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Mute' }, icon('mic'));
   const endBtn = el('button', { class: 'ctl end', type: 'button', 'aria-label': 'End call' }, icon('end'));
-  const spkBtn = el('button', { class: 'ctl', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Sound off' }, icon('speaker'));
   const controls = el('div', { class: 'controls' },
     el('div', {}, muteBtn, el('span', { class: 'ctl-label', text: 'Mute' })),
-    el('div', {}, endBtn, el('span', { class: 'ctl-label', text: 'End' })),
-    el('div', {}, spkBtn, el('span', { class: 'ctl-label', text: 'Speaker' })));
+    el('div', {}, endBtn, el('span', { class: 'ctl-label', text: 'End' })));
 
   const callView = el('div', { class: 'call' },
     el('header', { class: 'call-top' }, el('span', { class: 'brand' }, logo()), timer),
@@ -260,11 +258,6 @@
     muteBtn.replaceChildren(icon(on ? 'micoff' : 'mic'));
   }
   muteBtn.addEventListener('click', () => setMuted(!muted));
-  spkBtn.addEventListener('click', () => {
-    const off = spkBtn.getAttribute('aria-pressed') !== 'true';
-    spkBtn.setAttribute('aria-pressed', String(off));
-    if (gain) gain.gain.value = off ? 0 : 1;
-  });
   endBtn.addEventListener('click', () => finish('done'));
   window.addEventListener('pagehide', () => { if (!ended) { ended = true; try { ws && ws.close(); } catch (_) {} } });
 
