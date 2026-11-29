@@ -282,7 +282,7 @@
     });
 
     page.append(
-      el('div', { class: 'topbar' }, el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')), el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-dark.svg', alt: 'parasocials' })), el('span', { style: 'width:44px' })),
+      el('div', { class: 'topbar' }, el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')), el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })), el('span', { style: 'width:44px' })),
       el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' })));
 
     if (error) {

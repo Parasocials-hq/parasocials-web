@@ -17,7 +17,7 @@
       el('span', { class: 'mins', 'aria-hidden': 'true' }, String(p.minutes), el('small', { text: 'min' })),
       el('span', { class: 'label', text: p.label, 'aria-hidden': 'true' }),
       el('span', { class: 'price', text: `₹${p.price}`, 'aria-hidden': 'true' }),
-      el('span', { class: 'tick', text: '✓', 'aria-hidden': 'true' }));
+    );
     b.addEventListener('click', () => { pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint(); });
     return b;
   });
@@ -28,14 +28,13 @@
   root.append(
     el('div', { class: 'topbar' },
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
-      el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-dark.svg', alt: 'parasocials' })),
+      el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })),
       el('span', { style: 'width:44px' })),
     el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' }), el('span', { class: 'live-dot', title: 'Available now' })),
     el('h1', { class: 'title h', text: `Talk to ${first}` }),
     el('p', { class: 'tagline', text: live.tagline || person.category }),
     resume,
     el('div', { class: 'packs', role: 'radiogroup', 'aria-label': 'Choose your session' }, cards),
-    el('div', { class: 'perks' }, el('span', { text: 'Real voice' }), el('span', { text: 'Remembers you' }), el('span', { text: 'Your language' })),
   );
   document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta, fine)));
 
