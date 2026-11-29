@@ -220,7 +220,15 @@
 
     if (badge) badge.textContent = 'Live';
     if (extrasNote) extrasNote.textContent = 'Live conversation';
-    if (captions) captions.hidden = true;
+    // Captions show what the creator says (the server sends transcripts on request).
+    let captionsOn = true, lastCaption = '';
+    const fresh2 = captions ? (() => { const c = captions.cloneNode(true); captions.replaceWith(c); return c; })() : null;
+    if (fresh2) fresh2.addEventListener('click', () => {
+      captionsOn = !captionsOn;
+      fresh2.setAttribute('aria-pressed', String(captionsOn));
+      fresh2.textContent = captionsOn ? 'Captions on' : 'Captions off';
+      line.textContent = captionsOn && lastCaption ? lastCaption : '';
+    });
     $('#back-to-profile').href = `./person.html?id=${encodeURIComponent(id)}`;
     line.textContent = `${firstName} is ready for you.`;
     clock.textContent = '--:--';
@@ -256,7 +264,7 @@
     function setSpeaking(on) {
       document.documentElement.dataset.voiceActive = String(on);
       stateEl.textContent = on ? `${firstName} is speaking` : 'Your turn to talk.';
-      line.textContent = on ? `${firstName} is speaking…` : 'Listening…';
+      if (!captionsOn || !lastCaption) line.textContent = on ? `${firstName} is speaking…` : 'Listening…';
     }
 
     // Booking check before anything else.
@@ -349,7 +357,7 @@
       ws.binaryType = 'arraybuffer';
       const silence = new Int16Array(320).buffer;
 
-      ws.onopen = () => ws.send(JSON.stringify({ token: a.token, influencer_id: live.influencerId, language }));
+      ws.onopen = () => ws.send(JSON.stringify({ token: a.token, influencer_id: live.influencerId, language, transcripts: true }));
 
       worklet.port.onmessage = ({ data }) => {
         if (!connected || ended || !ws || ws.readyState !== 1) return;
@@ -394,7 +402,14 @@
             break;
           }
           case 'interrupt_ack': stopPlayback(); break;
+          case 'transcript':
+            if (m.role === 'assistant' && m.content) {
+              lastCaption = m.content;
+              if (captionsOn) line.textContent = m.content;
+            }
+            break;
           case 'timeout': finish('done'); break;
+          case 'ended': finish(m.message || 'The call ended.'); break;
           default: break;
         }
       };
