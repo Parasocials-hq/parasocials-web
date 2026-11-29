@@ -127,11 +127,11 @@
       { cls: 's-x', name: 'X', ic: 'x', run: () => open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener') },
       { cls: 's-more', name: 'Save', ic: 'more', run: async () => { if (!(await nativeShare())) { await download(); toast('Saved to your device'); } } },
     ];
-    return [
-      el('h2', { class: 'section-label', text: 'Share it on your story' }),
+    return el('section', { class: 'card share-card' },
+      el('p', { class: 'card-title', text: 'Share the moment' }),
+      el('p', { class: 'card-sub', text: 'Pick a card for your story' }),
       el('div', { class: 'templates', role: 'radiogroup', 'aria-label': 'Choose a story design' }, tiles),
-      el('div', { class: 'share-row' }, actions.map(a => el('button', { class: `share ${a.cls}`, type: 'button', onclick: a.run }, el('i', {}, icon(a.ic)), a.name))),
-    ];
+      el('div', { class: 'share-row' }, actions.map(a => el('button', { class: `share ${a.cls}`, type: 'button', onclick: a.run }, el('i', {}, icon(a.ic)), a.name))));
   }
   window.PSShare = { section };
 })();

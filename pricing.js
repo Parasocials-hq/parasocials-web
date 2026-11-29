@@ -10,6 +10,23 @@
   let pkg = LIVE.packages.find(p => p.badge === 'Most loved') || LIVE.packages[0];
   let busy = false;
 
+  // Call language, chosen here so payment can go straight into the call.
+  const langKey = `ps-lang-${id}`;
+  let lang = (() => { try { return localStorage.getItem(langKey); } catch (_) { return null; } })();
+  if (!live.languages.some(l => l.code === lang)) lang = live.languages[0].code;
+  const langBtns = live.languages.map(l => {
+    const b = el('button', { class: 'lang', type: 'button', role: 'radio', 'aria-checked': String(l.code === lang), text: l.name });
+    b.addEventListener('click', () => {
+      lang = l.code; langBtns.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      try { localStorage.setItem(langKey, lang); } catch (_) {}
+    });
+    return b;
+  });
+  try { localStorage.setItem(langKey, lang); } catch (_) {}
+  const langRow = live.languages.length > 1
+    ? el('div', { class: 'lang-row', role: 'radiogroup', 'aria-label': 'Call language' }, el('span', { class: 'lang-label', text: 'Talk in' }), langBtns)
+    : null;
+
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
   const cards = LIVE.packages.map(p => {
     const b = el('button', { class: 'pack', type: 'button', role: 'radio', 'data-tone': p.tone, 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes, ${p.label}, ₹${p.price}` },
@@ -33,6 +50,7 @@
     el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' }), el('span', { class: 'live-dot', title: 'Available now' })),
     el('h1', { class: 'title h', text: `Talk to ${first}` }),
     el('p', { class: 'tagline', text: live.tagline || person.category }),
+    langRow,
     resume,
     el('div', { class: 'packs', role: 'radiogroup', 'aria-label': 'Choose your session' }, cards),
   );
