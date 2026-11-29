@@ -63,6 +63,12 @@ img { display: block; max-width: 100%; }
 .pack[aria-checked="true"] .badge { color: var(--ink); }
 .pack .tick { position: absolute; right: 14px; bottom: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--lime); display: grid; place-items: center; font-size: .85rem; opacity: 0; transform: scale(.5); transition: .18s; }
 .pack[aria-checked="true"] .tick { opacity: 1; transform: none; }
+/* odd number of plans: the last one spans the row */
+.pack:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 14px; }
+.pack:last-child:nth-child(odd) .mins { margin: 0; }
+.pack:last-child:nth-child(odd) .label { flex: 1; margin: 0; }
+.pack:last-child:nth-child(odd) .price { margin: 0; padding: 0; }
+.pack:last-child:nth-child(odd) .tick { position: static; flex: none; }
 .perks { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 16px; margin: 18px 0 0; color: var(--muted); font-size: .85rem; }
 .perks span::before { content: '✓ '; color: var(--lime); }
 

@@ -21,10 +21,13 @@ window.PARASOCIALS_LIVE = {
   // (config.package_prices) is the source of truth: the amount actually
   // charged comes back from /payment/create-order.
   packages: [
-    { minutes: 1, price: 19, label: 'Quick hi', emoji: '👋', tone: 'lime' },
-    { minutes: 5, price: 99, label: 'Real talk', emoji: '💬', tone: 'pink', badge: 'Most loved' },
-    { minutes: 10, price: 189, label: 'Deep dive', emoji: '🌊', tone: 'violet' },
-    { minutes: 20, price: 379, label: 'Bestie mode', emoji: '💛', tone: 'orange', badge: 'Best value' },
+    { minutes: 1, price: 19, label: 'Quick hi' },
+    { minutes: 3, price: 59, label: 'Catch up' },
+    { minutes: 5, price: 99, label: 'Real talk', badge: 'Most loved' },
+    { minutes: 10, price: 189, label: 'Deep dive' },
+    { minutes: 15, price: 279, label: 'Long chat' },
+    { minutes: 20, price: 379, label: 'Bestie mode', badge: 'Best value' },
+    { minutes: 30, price: 569, label: 'All in' },
   ],
   // Offered in the last seconds of a call, added to the same call.
   topups: [5, 10],
