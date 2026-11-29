@@ -72,7 +72,7 @@
 
   // ── call state ──────────────────────────────────────────────────────
   let ws = null, ctx = null, micStream = null, worklet = null, gain = null;
-  let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0;
+  let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0, endedAt = 0;
   let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false;
   let agentSpeaking = false, playUntil = 0, sources = [], loudFrames = 0;
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -270,19 +270,34 @@
 
   function finish(reason) {
     if (ended) return;
-    ended = true;
+    ended = true; endedAt = Date.now();
     clearInterval(timerId);
     send({ type: 'close' });
     try { ws && ws.close(); } catch (_) {}
     try { micStream && micStream.getTracks().forEach(t => t.stop()); } catch (_) {}
     try { ctx && ctx.close(); } catch (_) {}
     document.querySelectorAll('.sheet-back').forEach(n => n.remove());
-    showAfter(reason && reason !== 'done' ? reason : null, connected);
+    const error = reason && reason !== 'done' ? reason : null;
+    if (!error && connected && window.PSShare) offerShare();
+    else showAfter(error, connected);
+  }
+
+  // Right after a good call, ask them to share while it's fresh. Closing
+  // the pop-up (or "Maybe later") goes on to the after-call page.
+  function offerShare() {
+    callView.classList.remove('speaking', 'listening');
+    setState('Call ended');
+    timer.hidden = true;
+    const later = el('button', { class: 'link', type: 'button', text: 'Maybe later' });
+    const body = el('div', {}, window.PSShare.section({ sheet: true, onShare: () => { later.textContent = 'Done'; } }),
+      el('p', { class: 'note' }, later));
+    const ui = openSheet(body, { onClose: () => showAfter(null, true) });
+    later.addEventListener('click', () => ui.close());
   }
 
   // ── after the call: talk again and share lead, rating is last ───────
   function talkedFor() {
-    const s = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+    const s = Math.max(0, Math.round(((endedAt || Date.now()) - startedAt) / 1000));
     if (s < 60) return `${s} sec`;
     return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} sec` : ''}`;
   }

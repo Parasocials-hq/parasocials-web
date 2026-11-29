@@ -92,7 +92,9 @@
   }
   const toBlob = canvas => new Promise(r => canvas.toBlob(r, 'image/png'));
 
-  function section() {
+  // opts.sheet: render for the end-of-call pop-up instead of a page card.
+  // opts.onShare: called after any share action.
+  function section(opts = {}) {
     let pick = 0;
     const canvases = templates.map(() => el('canvas', { width: W, height: H }));
     const tiles = canvases.map((cv, i) => {
@@ -127,9 +129,13 @@
       { cls: 's-x', name: 'X', ic: 'x', run: () => open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener') },
       { cls: 's-more', name: 'Save', ic: 'more', run: async () => { if (!(await nativeShare())) { await download(); toast('Saved to your device'); } } },
     ];
-    return el('section', { class: 'card share-card' },
-      el('p', { class: 'card-title', text: 'Share the moment' }),
-      el('p', { class: 'card-sub', text: 'Pick a card for your story' }),
+    const done = fn => async () => { await fn(); opts.onShare && opts.onShare(); };
+    actions.forEach(a => { a.run = done(a.run); });
+    const head = opts.sheet
+      ? [el('h2', { class: 'h', text: `Tell your friends you talked to ${first}` }), el('p', { class: 'sub', text: 'Pick a card for your story' })]
+      : [el('p', { class: 'card-title', text: 'Share the moment' }), el('p', { class: 'card-sub', text: 'Pick a card for your story' })];
+    return el('section', { class: opts.sheet ? 'share-sheet' : 'card share-card' },
+      head,
       el('div', { class: 'templates', role: 'radiogroup', 'aria-label': 'Choose a story design' }, tiles),
       el('div', { class: 'share-row' }, actions.map(a => el('button', { class: `share ${a.cls}`, type: 'button', onclick: a.run }, el('i', {}, icon(a.ic)), a.name))));
   }

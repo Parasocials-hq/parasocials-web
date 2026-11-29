@@ -159,6 +159,12 @@ img { display: block; max-width: 100%; }
 .topup:first-child { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
 .countdown { font-family: 'Bricolage', sans-serif; font-size: 1rem; color: var(--solid); text-align: center; margin-top: 6px; }
 
+/* end-of-call share pop-up */
+.share-sheet .templates { margin: 0 -20px; padding: 2px 20px 6px; }
+.share-sheet .tpl { width: 30%; }
+.share-sheet .share-row { border-top: 0; padding-top: 4px; }
+.share-sheet h2 { font-size: 1.4rem; }
+
 /* after call: talk again and share are the two cards; rating is a quiet line */
 .after { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
 .after-head { text-align: center; margin: 10px 0 22px; }
