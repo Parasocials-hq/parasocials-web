@@ -8,7 +8,8 @@
   const people = window.PARASOCIALS_CREATORS || {};
   if (!LIVE) return;
   const params = new URLSearchParams(location.search);
-  const id = params.get('id');
+  const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
+  const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote' })[slug] || slug;
   const live = LIVE.creators[id];
   const page = document.body.dataset.page;
   if (!live || !people[id]) return;

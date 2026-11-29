@@ -2,7 +2,10 @@
   'use strict';
   const people = window.PARASOCIALS_CREATORS;
   const params = new URLSearchParams(location.search);
-  const id = Object.hasOwn(people, params.get('id')) ? params.get('id') : Object.keys(people)[0];
+  const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
+  const aliases = { bhagyashree: 'bhagyashree-mote' };
+  const wanted = params.get('id') || aliases[slug] || slug;
+  const id = Object.hasOwn(people, wanted) ? wanted : Object.keys(people)[0];
   const person = people[id];
   const page = document.body.dataset.page;
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };

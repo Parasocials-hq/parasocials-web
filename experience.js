@@ -2,7 +2,9 @@
   const page = document.body.dataset.page;
   const params = new URLSearchParams(location.search);
   const people = window.PARASOCIALS_CREATORS;
-  const id = Object.hasOwn(people, params.get('id')) ? params.get('id') : Object.keys(people)[0];
+  const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
+  const wanted = params.get('id') || ({ bhagyashree: 'bhagyashree-mote' })[slug] || slug;
+  const id = Object.hasOwn(people, wanted) ? wanted : Object.keys(people)[0];
   const navigate = url => { const target = new URL(url, location.href); target.searchParams.set('theme', document.documentElement.dataset.themePreference || 'auto'); location.href = target.href; };
 
   if (page === 'home' && document.querySelector('.story-visual')) {

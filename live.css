@@ -1,0 +1,15 @@
+/* Production (live) additions to checkout and call pages. */
+.live-signin { display: grid; gap: .6rem; justify-items: center; margin: 1rem 0 .75rem; text-align: center; }
+.live-who { margin: 0; font-size: .95rem; opacity: .85; }
+.live-who .text-toggle { margin-left: .25rem; }
+.live-google { min-height: 44px; }
+.live-resume { display: block; width: 100%; margin-bottom: .6rem; text-align: center; }
+.live-resume[hidden], .live-google[hidden] { display: none; }
+.checkout-durations button[data-live-duration] { cursor: pointer; }
+.payment-result[data-state="error"] { color: #b3261e; }
+.live-langs { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: .9rem 0 1.1rem; }
+.live-lang { font: inherit; padding: .5rem 1rem; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; opacity: .7; }
+.live-lang.selected { opacity: 1; background: currentColor; }
+.live-lang.selected { color: inherit; box-shadow: inset 0 0 0 2px currentColor; background: transparent; font-weight: 600; }
+.live-error { margin: .8rem auto 0; max-width: 32ch; color: #b3261e; font-size: .95rem; }
+.live-error[hidden] { display: none; }
