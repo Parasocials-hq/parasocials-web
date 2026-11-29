@@ -73,6 +73,7 @@
   let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0, endedAt = 0;
   let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false;
   let agentSpeaking = false, playUntil = 0, sources = [], loudFrames = 0;
+  const PLAY_CUSHION = 0.2; // seconds of audio held before playing resumes
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const secsLeft = () => Math.max(0, Math.round((endsAt - Date.now()) / 1000));
 
@@ -96,7 +97,11 @@
     for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
     const src = ctx.createBufferSource();
     src.buffer = audio; src.connect(gain);
-    const at = Math.max(ctx.currentTime + 0.03, playUntil);
+    // Chunks are queued back to back. When the queue has run dry (the start
+    // of a reply, or the network fell behind) the next chunk starts with a
+    // small cushion so ordinary phone-network jitter doesn't cut the voice.
+    const now = ctx.currentTime;
+    const at = playUntil > now + 0.005 ? playUntil : now + PLAY_CUSHION;
     src.start(at); playUntil = at + audio.duration;
     sources.push(src);
     src.onended = () => { sources = sources.filter(x => x !== src); };
