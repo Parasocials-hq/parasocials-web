@@ -216,7 +216,7 @@
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
         name: 'Parasocials', description: `${minutes} min with ${person.name}`,
         prefill: { email: a.email || '', contact: a.phone || '' },
-        theme: { color: '#14180f' },
+        theme: { color: '#171D14' },
         handler: async r => {
           try {
             const v = await api('/payment/verify-payment', { method: 'POST', body: {
@@ -233,6 +233,5 @@
     });
   }
 
-  if (live) document.documentElement.style.setProperty('--creator', live.color || '#ff5fa2');
   window.PS = { LIVE, live, person, id, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, openSheet };
 })();

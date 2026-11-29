@@ -14,7 +14,6 @@
   const cards = LIVE.packages.map(p => {
     const b = el('button', { class: 'pack', type: 'button', role: 'radio', 'data-tone': p.tone, 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes, ${p.label}, ₹${p.price}` },
       p.badge ? el('span', { class: 'badge', text: p.badge }) : null,
-      el('span', { class: 'emoji', text: p.emoji, 'aria-hidden': 'true' }),
       el('span', { class: 'mins', 'aria-hidden': 'true' }, String(p.minutes), el('small', { text: 'min' })),
       el('span', { class: 'label', text: p.label, 'aria-hidden': 'true' }),
       el('span', { class: 'price', text: `₹${p.price}`, 'aria-hidden': 'true' }),
@@ -29,7 +28,7 @@
   root.append(
     el('div', { class: 'topbar' },
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
-      el('span', { class: 'brand', text: 'parasocials' }),
+      el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-dark.svg', alt: 'parasocials' })),
       el('span', { style: 'width:44px' })),
     el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' }), el('span', { class: 'live-dot', title: 'Available now' })),
     el('h1', { class: 'title h', text: `Talk to ${first}` }),

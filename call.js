@@ -282,13 +282,13 @@
     });
 
     page.append(
-      el('div', { class: 'topbar' }, el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')), el('span', { class: 'brand', text: 'parasocials' }), el('span', { style: 'width:44px' })),
+      el('div', { class: 'topbar' }, el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')), el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-dark.svg', alt: 'parasocials' })), el('span', { style: 'width:44px' })),
       el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' })));
 
     if (error) {
       page.append(el('h1', { class: 'title h', text: 'Call ended' }), el('p', { class: 'err-card', text: error }));
     } else {
-      page.append(el('h1', { class: 'title h', text: talked ? 'That was fun! 🎉' : 'See you soon' }));
+      page.append(el('h1', { class: 'title h', text: talked ? 'That was fun!' : 'See you soon' }));
       if (talked) page.append(...rating());
     }
     page.append(el('div', { style: 'margin-top:22px' }, again));
@@ -300,7 +300,7 @@
   function rating() {
     const thanks = el('p', { class: 'thanks', 'aria-live': 'polite' });
     let sent = false;
-    const stars = [1, 2, 3, 4, 5].map(n => el('button', { class: 'star', type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': `${n} star${n > 1 ? 's' : ''}`, text: '⭐' }));
+    const stars = [1, 2, 3, 4, 5].map(n => el('button', { class: 'star', type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': `${n} star${n > 1 ? 's' : ''}`, text: '★' }));
     stars.forEach((s, i) => s.addEventListener('click', async () => {
       stars.forEach((x, j) => { x.classList.toggle('on', j <= i); x.setAttribute('aria-checked', String(j === i)); });
       thanks.textContent = ['Oops, we’ll do better.', 'Thanks — we’re on it.', 'Thanks!', 'Yay, glad you liked it!', `${first} will be so happy 💛`][i];
