@@ -279,11 +279,142 @@
     change.addEventListener('click', () => { step2.hidden = true; step1.hidden = false; code.value = ''; });
   }
 
-  // ── payment: create order → Razorpay → verify. Resolves with booking id.
-  async function pay(minutes, { extendBookingId, onOpen } = {}) {
+  // ── payment ─────────────────────────────────────────────────────────
+  // LIVE.payMode 'link' (default): Razorpay Payment Link, paid on
+  // Razorpay's own page (rzp.io). Works whatever websites are registered
+  // with the Razorpay account. 'checkout': the in-page pop-up, which
+  // only works once this site is registered there.
+  const PAY_KEY = 'ps-pay';
+  const paySaved = () => { try { return JSON.parse(localStorage.getItem(PAY_KEY) || 'null'); } catch (_) { return null; } };
+  const paySave = v => { try { v ? localStorage.setItem(PAY_KEY, JSON.stringify(v)) : localStorage.removeItem(PAY_KEY); } catch (_) {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const itemsFor = (minutes, kind, value) => [{ item_id: id, item_name: person ? person.name : id, item_category: kind === 'topup' ? 'top-up' : 'call', item_variant: `${minutes} min`, price: value, quantity: 1 }];
+
+  async function pay(minutes, opts = {}) {
+    return LIVE.payMode === 'checkout' ? payCheckout(minutes, opts) : payLink(minutes, opts);
+  }
+
+  // New calls: go to Razorpay's page; it brings the payer back to
+  // checkout.html, where finishLinkPayment() picks it up. Top-ups: the
+  // payment opens in a new tab so the call keeps going; we watch it here.
+  async function payLink(minutes, { extendBookingId, onOpen } = {}) {
     const kind = extendBookingId ? 'topup' : 'new';
     const value = priceOf(minutes);
-    const items = [{ item_id: id, item_name: person ? person.name : id, item_category: kind === 'topup' ? 'top-up' : 'call', item_variant: `${minutes} min`, price: value, quantity: 1 }];
+    track('begin_checkout', { currency: 'INR', value, minutes, purchase_kind: kind, items: itemsFor(minutes, kind, value) });
+    // A tab must be opened straight from the tap, before any await, or the
+    // browser blocks it.
+    let tab = null;
+    if (kind === 'topup') {
+      try { tab = window.open('', '_blank'); } catch (_) {}
+      if (tab) { try { tab.document.write('<p style="font:18px sans-serif;padding:24px">Opening payment…</p>'); } catch (_) {} }
+    }
+    const notes = { source: location.hostname, site_creator: id };
+    if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
+    const back = `${location.origin}/checkout.html?id=${encodeURIComponent(id)}&plink=1${kind === 'topup' ? '&topup=1' : ''}`;
+    let link;
+    try {
+      link = await api('/payment/create-link', { method: 'POST', body: {
+        duration_minutes: minutes, influencer_id: live.influencerId, provider_name: 'deepgram', currency: 'INR', notes, return_url: back,
+      } });
+    } catch (e) { try { tab && tab.close(); } catch (_) {} throw e; }
+    paySave({ link_id: link.link_id, minutes, kind, value, id, t: Date.now() });
+    track('payment_opened', { minutes, purchase_kind: kind, value, pay_mode: 'link' });
+
+    if (kind === 'new') {
+      location.href = link.short_url;
+      return new Promise(() => {}); // the page is leaving
+    }
+
+    if (tab) { try { tab.location.href = link.short_url; } catch (_) { tab = null; } }
+    let sheet = null;
+    if (!tab) {
+      // Pop-up blocked: one more tap opens it.
+      const a = el('a', { class: 'btn2', href: link.short_url, target: '_blank', rel: 'noopener', text: `Pay ₹${value}` });
+      sheet = openSheet(el('div', {}, el('h2', { class: 'h', text: `Add ${minutes} min` }),
+        el('p', { class: 'sub', text: 'Payment opens in a new tab. Come back here when it’s done.' }), a), {});
+    }
+    onOpen && onOpen();
+    try {
+      const r = await watchLink(link.link_id, { tab, until: Date.now() + 115000 });
+      track('purchase', { transaction_id: r.payment_id || link.link_id, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: r.booking_id, items: itemsFor(minutes, kind, value) });
+      paySave(null);
+      return r.booking_id;
+    } finally { try { sheet && sheet.close(); } catch (_) {} }
+  }
+
+  // Poll the link until it is paid, closed or out of time.
+  async function watchLink(linkId, { tab, until }) {
+    let closedAt = 0;
+    let wake = null;
+    const onVis = () => { if (document.visibilityState === 'visible' && wake) wake(); };
+    document.addEventListener('visibilitychange', onVis);
+    try {
+      while (Date.now() < until) {
+        await new Promise(r => { wake = r; setTimeout(r, 2500); });
+        wake = null;
+        let s = null;
+        try { s = await api('/payment/link-status', { method: 'POST', body: { link_id: linkId } }); } catch (e) { if (e.code === 'auth') throw e; }
+        if (s && s.status === 'paid' && s.booking_id) return s;
+        if (s && (s.status === 'cancelled' || s.status === 'expired')) break;
+        if (tab && tab.closed && !closedAt) closedAt = Date.now();
+        if (closedAt && Date.now() - closedAt > 8000) break; // closed the tab without paying
+      }
+    } finally { document.removeEventListener('visibilitychange', onVis); }
+    track('payment_cancelled', { purchase_kind: 'topup', pay_mode: 'link' });
+    throw Object.assign(new Error('Payment not completed.'), { quiet: !!(tab && tab.closed) });
+  }
+
+  // On checkout.html: finish a payment Razorpay just sent the payer back
+  // from (or one paid earlier whose return was lost). Resolves with
+  // { bookingId, topup } once paid, null when there is nothing to finish.
+  async function finishLinkPayment({ onChecking } = {}) {
+    const href = location.href;
+    const m = href.match(/razorpay_payment_link_id=(plink_[A-Za-z0-9]+)/);
+    const saved = paySaved();
+    const fresh = saved && saved.id === id && Date.now() - saved.t < 35 * 60 * 1000;
+    const returned = !!m || /[?&]plink=1/.test(href);
+    const linkId = (m && m[1]) || (fresh && saved.link_id);
+    const topup = /[?&]topup=1/.test(href);
+    if (returned) history.replaceState(null, '', `${location.pathname}?id=${encodeURIComponent(id)}`);
+    if (!linkId || !getAuth()) { if (saved && !fresh) paySave(null); return null; }
+    if (returned) onChecking && onChecking();
+    // Razorpay can take a few seconds to mark the link paid after the redirect.
+    const tries = returned ? 8 : 1;
+    let s = null;
+    for (let i = 0; i < tries; i++) {
+      try { s = await api('/payment/link-status', { method: 'POST', body: { link_id: linkId } }); } catch (e) {
+        if (e.code === 'auth' || /different account/.test(e.message)) { paySave(null); throw e; }
+      }
+      if (s && s.status === 'paid' && s.booking_id) break;
+      if (s && (s.status === 'cancelled' || s.status === 'expired')) break;
+      if (i < tries - 1) await sleep(2000);
+    }
+    if (s && s.status === 'paid' && s.booking_id) {
+      const minutes = (saved && saved.link_id === linkId && saved.minutes) || s.minutes;
+      const value = priceOf(minutes);
+      const kind = topup ? 'topup' : 'new';
+      if (!topup || (saved && saved.link_id === linkId)) {
+        track('purchase', { transaction_id: s.payment_id || linkId, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: s.booking_id, items: itemsFor(minutes, kind, value) });
+      }
+      paySave(null);
+      return { bookingId: s.booking_id, topup };
+    }
+    if (returned) {
+      track('payment_failed', { purchase_kind: topup ? 'topup' : 'new', pay_mode: 'link', link_status: s ? s.status : 'unknown' });
+      if (s && s.status !== 'created') paySave(null);
+      throw new Error(s && s.status === 'created'
+        ? 'We haven’t received the payment yet. If money was taken, wait a minute and open this page again — don’t pay twice.'
+        : 'Payment didn’t go through. No money was taken.');
+    }
+    if (s && s.status !== 'created') paySave(null);
+    return null;
+  }
+
+  // ── pop-up checkout: create order → Razorpay → verify. Resolves with booking id.
+  async function payCheckout(minutes, { extendBookingId, onOpen } = {}) {
+    const kind = extendBookingId ? 'topup' : 'new';
+    const value = priceOf(minutes);
+    const items = itemsFor(minutes, kind, value);
     track('begin_checkout', { currency: 'INR', value, minutes, purchase_kind: kind, items });
     const notes = { source: location.hostname, site_creator: id };
     if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
@@ -320,5 +451,5 @@
     });
   }
 
-  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, openSheet, inAppBrowser, browserSheet };
+  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet };
 })();

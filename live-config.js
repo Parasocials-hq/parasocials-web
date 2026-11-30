@@ -29,6 +29,11 @@ window.PARASOCIALS_LIVE = {
     { minutes: 20, price: 379, label: 'Bestie mode', badge: 'Best value' },
     { minutes: 30, price: 569, label: 'All in' },
   ],
+  // 'link': pay on Razorpay's own page (Payment Link). 'checkout': the
+  // in-page pop-up, which only works once www.parasocials.co is added
+  // to the Razorpay account's registered websites.
+  payMode: 'link',
+
   // Offered in the last seconds of a call, added to the same call.
   topups: [5, 10],
 

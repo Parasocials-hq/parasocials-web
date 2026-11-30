@@ -2,14 +2,14 @@
 // scrolling: who you are calling, the plans, the button.
 (function () {
   'use strict';
-  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, activeBooking, signIn, pay, inAppBrowser, browserSheet } = window.PS;
+  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, activeBooking, signIn, pay, finishLinkPayment, inAppBrowser, browserSheet } = window.PS;
   const root = $('#app');
   if (!live || !person) { root.append(el('p', { class: 'err-card', text: 'This creator isn’t taking calls yet.' })); return; }
   const first = person.name.split(' ')[0];
   document.title = `Talk to ${first} · Parasocials`;
 
   let pkg = LIVE.packages.find(p => p.badge === 'Most loved') || LIVE.packages[0];
-  let busy = false;
+  let busy = false, busyText = 'Opening payment…';
   track('pricing_view', { signed_in: getAuth() ? 'yes' : 'no' });
 
   // The call starts in the creator's main language; the conversation
@@ -51,7 +51,7 @@
   document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta)));
 
   function paint() {
-    cta.replaceChildren(icon('phone'), document.createTextNode(busy ? 'Opening payment…' : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
+    cta.replaceChildren(icon('phone'), document.createTextNode(busy ? busyText : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
     cta.disabled = busy;
   }
   paint();
@@ -68,17 +68,37 @@
       resume.hidden = false;
     } catch (_) { resume.hidden = true; }
   }
-  showResume();
   resume.addEventListener('click', () => track('resume_click'));
+
+  // Back from Razorpay's payment page (or a payment whose return got lost).
+  const toCall = bookingId => { location.href = `./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}&paid=1`; };
+  (async () => {
+    try {
+      const done = await finishLinkPayment({ onChecking: () => { busy = true; busyText = 'Confirming your payment…'; paint(); } });
+      if (done && done.topup) return topupDone();
+      if (done) return toCall(done.bookingId);
+    } catch (e) { if (!e.quiet) toast(e.message, 'error', 9000); }
+    busy = false; busyText = 'Opening payment…'; paint();
+    showResume();
+  })();
+
+  // A top-up paid in its own tab: the call is still open in the first tab.
+  function topupDone() {
+    root.replaceChildren(el('div', { class: 'paid-done' },
+      el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' })),
+      el('h1', { class: 'title h', text: 'Time added ✓' }),
+      el('p', { class: 'sub', text: `Go back to your call with ${first}. This tab can be closed.` })));
+    document.querySelector('.dock') && document.querySelector('.dock').remove();
+    setTimeout(() => { try { window.close(); } catch (_) {} }, 1500);
+  }
 
   cta.addEventListener('click', async () => {
     if (busy) return;
     track('pay_button_click', { minutes: pkg.minutes, value: pkg.price, currency: 'INR', language: lang, signed_in: getAuth() ? 'yes' : 'no' });
     try {
       await signIn();
-      busy = true; paint();
-      const bookingId = await pay(pkg.minutes);
-      location.href = `./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}&paid=1`;
+      busy = true; busyText = 'Opening payment…'; paint();
+      toCall(await pay(pkg.minutes));
     } catch (e) {
       if (!e.quiet) toast(e.message, 'error', 6000);
       showResume();
