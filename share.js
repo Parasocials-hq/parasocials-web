@@ -133,7 +133,7 @@
     actions.forEach(a => { a.run = done(a.run); });
     const head = opts.sheet
       ? [el('h2', { class: 'h', text: `Tell your friends you talked to ${first}` }), el('p', { class: 'sub', text: 'Pick a card for your story' })]
-      : [el('p', { class: 'card-title', text: 'Share the moment' }), el('p', { class: 'card-sub', text: 'Pick a card for your story' })];
+      : [el('p', { class: 'card-title', text: 'Share the moment' })];
     return el('section', { class: opts.sheet ? 'share-sheet' : 'card share-card' },
       head,
       el('div', { class: 'templates', role: 'radiogroup', 'aria-label': 'Choose a story design' }, tiles),

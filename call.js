@@ -8,7 +8,7 @@
   if (!live || !person) { root.append(el('p', { class: 'err-card', text: 'This creator isn’t taking calls yet.' })); return; }
   const first = person.name.split(' ')[0];
   const toPricing = () => location.replace(`./checkout.html?id=${encodeURIComponent(id)}`);
-  const logo = () => el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' });
+  const logo = (dark) => el('img', { src: `assets/brand/logo-${dark ? 'dark' : 'light'}.svg`, alt: 'parasocials' });
   document.title = `${first} · Parasocials`;
 
   // Language was picked on the pricing page (or last time).
@@ -17,41 +17,44 @@
 
   // ── layout ──────────────────────────────────────────────────────────
   const timeEl = el('b', { text: '--:--' });
-  const timer = el('span', { class: 'timer', hidden: true }, timeEl, el('small', { text: 'left' }));
+  const timer = el('span', { class: 'timer', hidden: true }, icon('clock'), timeEl, el('small', { text: 'left' }));
   const stateText = el('span', { text: 'Connecting…' });
   const tapStart = el('button', { class: 'tap-start', type: 'button', hidden: true }, icon('phone'), el('span', { text: 'Tap to start' }));
-  const portrait = el('section', { class: 'portrait' },
-    el('img', { src: `assets/${person.photo}`, alt: '' }),
-    el('div', { class: 'who' },
-      el('h1', { class: 'name h', text: person.name }),
-      el('p', { class: 'state' }, el('span', { class: 'bars', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i')), stateText)),
-    tapStart);
+  // The photo is the screen: it fills the top and fades into the dark,
+  // with the name, suggestions and controls sitting on the fade.
+  const portrait = el('div', { class: 'portrait', 'aria-hidden': 'true' }, el('img', { src: `assets/${person.photo}`, alt: '' }));
+  const who = el('div', { class: 'who' },
+    el('h1', { class: 'name h', text: person.name }),
+    el('p', { class: 'state' }, el('span', { class: 'bars', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i')), stateText));
 
-  const ideasLabel = el('p', { class: 'ideas-label', text: 'Try asking' });
   const chips = el('div', { class: 'chips' });
-  const ideas = el('div', { class: 'ideas' }, ideasLabel, chips);
+  const ideas = el('div', { class: 'ideas' }, chips);
 
   const muteBtn = el('button', { class: 'ctl', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Mute' }, icon('mic'));
   const endBtn = el('button', { class: 'ctl end', type: 'button', 'aria-label': 'End call' }, icon('end'));
   const controls = el('div', { class: 'controls' },
     el('div', {}, muteBtn, el('span', { class: 'ctl-label', text: 'Mute' })),
-    el('div', {}, endBtn, el('span', { class: 'ctl-label', text: 'End' })));
+    el('div', {}, endBtn, el('span', { class: 'ctl-label', text: 'End call' })));
 
   const callView = el('div', { class: 'call' },
-    el('header', { class: 'call-top' }, el('span', { class: 'brand' }, logo()), timer),
-    portrait, ideas, controls);
+    portrait,
+    el('header', { class: 'call-top' }, el('span', { class: 'brand' }, logo(true)), timer),
+    el('div', { class: 'stage' }, tapStart),
+    who, ideas, controls);
   root.append(callView);
+  document.body.classList.add('in-call');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.content = '#171D14';
 
-  function setChips(items, label) {
-    ideasLabel.textContent = label;
-    chips.replaceChildren(...items.slice(0, 3).map(t => {
+  function setChips(items) {
+    chips.replaceChildren(...items.slice(0, 4).map(t => {
       const b = el('button', { class: 'chip', type: 'button', text: t });
       b.addEventListener('click', () => { if (ask(t)) b.classList.add('sent'); });
       return b;
     }));
     ideas.hidden = !items.length;
   }
-  setChips((live.starters && (live.starters[language] || live.starters.en)) || [], 'Try asking');
+  setChips((live.starters && (live.starters[language] || live.starters.en)) || []);
 
   // ── booking ─────────────────────────────────────────────────────────
   let booking = null;
@@ -272,7 +275,7 @@
         }
         case 'interrupt_ack': stopPlayback(); break;
         case 'suggestions':
-          if (Array.isArray(m.items) && m.items.length) setChips(m.items, 'You could say');
+          if (Array.isArray(m.items) && m.items.length) setChips(m.items);
           break;
         case 'time_update':
           if (typeof m.remaining_seconds === 'number') { endsAt = Date.now() + m.remaining_seconds * 1000; if (m.remaining_seconds > 30) topupOffered = false; tick(); }
@@ -332,6 +335,9 @@
 
   function showAfter(error, talked) {
     const page = el('main', { class: 'page after' });
+    document.body.classList.remove('in-call');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = '#F5F2E8';
     const againNote = el('p', { class: 'again-note', text: `From ₹${Math.min(...LIVE.packages.map(p => p.price))}` });
     const again = el('button', { class: 'cta', type: 'button' }, icon('phone'), document.createTextNode(`Talk to ${first} again`));
     let leftBooking = null;
@@ -344,14 +350,14 @@
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
       el('span', { class: 'brand' }, logo()), el('span', { style: 'width:44px' })));
 
-    const head = el('header', { class: 'after-head' }, el('img', { class: 'after-photo', src: `assets/${person.photo}`, alt: '' }));
-    if (error) head.append(el('p', { class: 'eyebrow', text: 'Call ended' }), el('h1', { class: 'h', text: 'Something went wrong' }), el('p', { class: 'err-card', text: error }));
-    else if (talked) head.append(el('p', { class: 'eyebrow', text: `Call ended · ${talkedFor()}` }), el('h1', { class: 'h', text: 'Hope that made your day.' }));
-    else head.append(el('h1', { class: 'h', text: 'See you soon' }));
+    const head = el('header', { class: 'after-head' },
+      el('img', { class: 'after-photo', src: `assets/${person.photo}`, alt: '' }),
+      el('h1', { class: 'h', text: person.name }));
+    if (error) head.append(el('p', { class: 'eyebrow', text: 'Call ended' }), el('p', { class: 'err-card', text: error }));
+    else if (talked) head.append(el('p', { class: 'eyebrow', text: `Call ended · ${talkedFor()}` }));
     page.append(head);
 
-    page.append(el('section', { class: 'card again-card' },
-      el('p', { class: 'card-title', text: 'Pick up where you left off' }), again, againNote));
+    page.append(el('section', { class: 'again-block' }, again, againNote));
 
     if (!error && talked) {
       if (window.PSShare) page.append(window.PSShare.section());
@@ -374,7 +380,6 @@
       try { await api('/feedback', { method: 'POST', auth: false, body: { user_id: (a && a.userId) || 0, influencer_id: live.influencerId, rating: i + 1 } }); } catch (_) { sent = false; }
     }));
     return el('section', { class: 'rate' },
-      el('span', { class: 'rate-label', text: 'How was the call?' }),
       el('span', { class: 'stars', role: 'radiogroup', 'aria-label': 'Rate your call' }, stars), thanks);
   }
 })();
