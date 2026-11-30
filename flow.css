@@ -96,6 +96,8 @@ img { display: block; max-width: 100%; }
 .field { flex: 1; min-height: 54px; border-radius: 16px; border: 2px solid transparent; background: var(--ink-3); color: var(--ivory); padding: 0 16px; font: inherit; font-size: 1.1rem; letter-spacing: .04em; width: 100%; }
 .field:focus { outline: none; border-color: var(--solid); }
 .otp { text-align: center; letter-spacing: .5em; font-size: 1.4rem; }
+.email-login .field { letter-spacing: 0; font-size: 1rem; margin-top: 10px; }
+.link.small { font-size: .82rem; font-weight: 500; color: var(--muted); }
 .btn2 { width: 100%; min-height: 54px; border-radius: 999px; background: var(--solid); color: var(--on-solid); font-weight: 700; margin-top: 12px; }
 .link { color: var(--solid); text-decoration: underline; font-weight: 600; font-size: .9rem; }
 .sheet .note { text-align: center; color: var(--muted); font-size: .8rem; margin: 12px 0 0; }

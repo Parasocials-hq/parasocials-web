@@ -124,11 +124,15 @@
       const say = m => { err.hidden = !m; err.textContent = m || ''; };
       const gbox = el('div', { class: 'gbtn' });
       const phoneBox = el('div');
+      const emailBox = el('div', { class: 'email-login', hidden: true });
+      const emailLink = el('button', { class: 'link small', type: 'button', text: 'Sign in with email and password' });
+      emailLink.addEventListener('click', () => { emailLink.hidden = true; emailBox.hidden = false; buildEmail(emailBox, say, finish); });
       const body = el('div', {},
         el('h2', { class: 'h', text: 'One tap and you’re in' }),
         el('p', { class: 'sub', text: `So ${person.name.split(' ')[0]} knows it’s you next time.` }),
-        gbox, phoneBox, err,
-        el('p', { class: 'note', text: 'We never post anything or share your details.' }));
+        gbox, phoneBox, emailBox, err,
+        el('p', { class: 'note', text: 'We never post anything or share your details.' }),
+        el('p', { class: 'note' }, emailLink));
       const ui = openSheet(body, { onClose: () => { if (!done) reject(Object.assign(new Error('cancelled'), { quiet: true })); } });
       const finish = data => {
         done = true;
@@ -149,6 +153,26 @@
 
       if (LIVE.firebase) buildPhone(phoneBox, say, finish);
     });
+  }
+
+  // Email + password: only for accounts the team sets up (there is no
+  // sign-up), e.g. the login a payment reviewer is given.
+  function buildEmail(box, say, finish) {
+    if (box.childElementCount) return;
+    const email = el('input', { class: 'field', type: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email' });
+    const pass = el('input', { class: 'field', type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password' });
+    const go = el('button', { class: 'btn2', type: 'submit', text: 'Sign in' });
+    const form = el('form', {}, email, pass, go);
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!email.value.trim() || !pass.value) { say('Enter your email and password.'); return; }
+      go.disabled = true; go.textContent = 'Signing in…';
+      try { say(''); finish(await api('/auth/password', { method: 'POST', body: { email: email.value.trim(), password: pass.value }, auth: false })); }
+      catch (err) { say(err.message || 'Couldn’t sign you in.'); }
+      finally { go.disabled = false; go.textContent = 'Sign in'; }
+    });
+    box.append(el('div', { class: 'or', text: 'or use email' }), form);
+    email.focus();
   }
 
   function buildPhone(box, say, finish) {
