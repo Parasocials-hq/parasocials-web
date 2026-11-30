@@ -29,6 +29,7 @@
       p.badge ? el('span', { class: 'badge', text: p.badge }) : null,
       el('span', { class: 'mins', 'aria-hidden': 'true', text: `${p.minutes} min` }),
       el('span', { class: 'price', text: `₹${p.price}`, 'aria-hidden': 'true' }),
+      p.label ? el('span', { class: 'label', text: p.label, 'aria-hidden': 'true' }) : null,
     );
     b.addEventListener('click', () => { pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint(); track('package_selected', { minutes: p.minutes, value: p.price, currency: 'INR' }); });
     return b;

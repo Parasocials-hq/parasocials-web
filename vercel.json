@@ -1,8 +1,20 @@
 {
   "rewrites": [
-    { "source": "/sreemukhi", "destination": "/person.html" },
-    { "source": "/swaroop", "destination": "/person.html" },
-    { "source": "/bhagyashree-mote", "destination": "/person.html" },
-    { "source": "/bhagyashree", "destination": "/person.html" }
+    {
+      "source": "/sreemukhi",
+      "destination": "/sreemukhi.html"
+    },
+    {
+      "source": "/swaroop",
+      "destination": "/swaroop.html"
+    },
+    {
+      "source": "/bhagyashree-mote",
+      "destination": "/bhagyashree-mote.html"
+    },
+    {
+      "source": "/bhagyashree",
+      "destination": "/bhagyashree-mote.html"
+    }
   ]
 }

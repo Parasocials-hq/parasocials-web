@@ -135,7 +135,14 @@
   function section(opts = {}) {
     let pick = 0;
     const canvases = templates.map(() => el('canvas', { width: W, height: H }));
-    const redraw = () => canvases.forEach((cv, i) => render(i, cv));
+    // Each card's image file is made as soon as it is drawn, so a tap can
+    // hand it over at once: share sheets and new tabs only open when they
+    // are called straight from the tap, not after waiting on something.
+    const files = [];
+    const paint = i => render(i, canvases[i]).then(() => toBlob(canvases[i])).then(blob => {
+      if (blob) files[i] = new File([blob], `parasocials-${id}.png`, { type: 'image/png' });
+    }).catch(() => {});
+    const redraw = () => canvases.forEach((cv, i) => { files[i] = null; paint(i); });
     const picker = el('input', { type: 'file', accept: 'image/*', hidden: true });
     const DUO = templates.findIndex(x => x.key === 'duo');
     function choosePhoto() { picker.value = ''; picker.click(); }
@@ -143,7 +150,7 @@
       const f = picker.files && picker.files[0];
       if (!f) return;
       const img = new Image();
-      img.onload = () => { selfie = img; render(DUO, canvases[DUO]); track('share_photo_added'); };
+      img.onload = () => { selfie = img; files[DUO] = null; paint(DUO); track('share_photo_added'); };
       img.src = URL.createObjectURL(f);
     });
 
@@ -173,56 +180,62 @@
 
     const text = () => `${t('lime').replace(/\n/g, ' ')} ${url}`;
 
-    async function file() {
-      const blob = await toBlob(canvases[pick]);
-      return new File([blob], `parasocials-${id}.png`, { type: 'image/png' });
-    }
-    async function nativeShare(withText = true) {
-      const f = await file();
-      if (navigator.canShare && navigator.canShare({ files: [f] })) {
-        try { await navigator.share(withText ? { files: [f], text: text() } : { files: [f] }); return true; }
-        catch (e) { if (e && e.name === 'AbortError') return true; }
-      }
-      return false;
-    }
-    async function download() {
-      const f = await file();
+    const ANDROID = /Android/i.test(navigator.userAgent || '');
+    const fileNow = () => files[pick];
+    const notReady = () => { toast('One moment, the card is still being made…'); paint(pick); };
+    function save(f) {
       const a = el('a', { href: URL.createObjectURL(f), download: f.name });
       document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setTimeout(() => URL.revokeObjectURL(a.href), 8000);
     }
-    async function copyLink() {
-      try { await navigator.clipboard.writeText(url); return true; } catch (_) { return false; }
+    function copyLink() {
+      try { return navigator.clipboard.writeText(url).then(() => true, () => false); } catch (_) { return Promise.resolve(false); }
+    }
+    // Called straight from the tap (no waiting first), or the browser refuses.
+    function shareFiles(data) {
+      try { if (navigator.canShare && navigator.canShare(data)) return navigator.share(data).then(() => true, e => e && e.name === 'AbortError'); } catch (_) {}
+      return null;
     }
     const needSelfie = () => { if (pick === DUO && !selfie) { choosePhoto(); return true; } return false; };
+    const caption = () => `${t('lime').replace(/\n/g, ' ')} 👉 ${url}`;
     const actions = [
-      // Instagram cannot receive a link from a web page: copy it so it can be
-      // pasted into a Link sticker, then hand over the image.
-      { cls: 's-ig', name: 'Story', ic: 'ig', run: async () => {
+      // Instagram takes no image or link from a web page. On Android: save
+      // the card, copy the link and open Instagram's story camera, where the
+      // card is the newest photo and the link goes in a Link sticker. On
+      // iPhone the card can only reach Instagram through the share sheet.
+      { cls: 's-ig', name: 'Story', ic: 'ig', run: () => {
           if (needSelfie()) return;
-          const copied = await copyLink();
-          if (!(await nativeShare(false))) { await download(); }
-          toast(copied ? 'Link copied. In your story, add a Link sticker and paste it' : `Add the link ${link} as a Link sticker`, 'info', 7000);
+          const f = fileNow(); if (!f) return notReady();
+          if (ANDROID) {
+            save(f);
+            copyLink();
+            toast('Card saved & link copied. In Instagram, pick the card, then add a Link sticker and paste', 'info', 9000);
+            setTimeout(() => { location.href = 'intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;end'; }, 700);
+            return;
+          }
+          const p = shareFiles({ files: [f] });
+          if (!p) { save(f); copyLink(); toast(`Card saved. Add ${link} as a Link sticker`, 'info', 7000); return; }
+          p.then(() => copyLink()).then(ok => toast(ok ? 'Link copied. Add a Link sticker in your story and paste it' : `Add ${link} as a Link sticker`, 'info', 7000));
         } },
-      { cls: 's-wa', name: 'WhatsApp', ic: 'wa', run: async () => {
+      // The card with the link as its caption: the link is tappable in WhatsApp.
+      { cls: 's-wa', name: 'WhatsApp', ic: 'wa', run: () => {
           if (needSelfie()) return;
-          if (!(await nativeShare())) open(`https://wa.me/?text=${encodeURIComponent(text())}`, '_blank', 'noopener');
+          const f = fileNow();
+          const p = f && shareFiles({ files: [f], text: caption() });
+          if (!p) window.open(`https://wa.me/?text=${encodeURIComponent(caption())}`, '_blank', 'noopener');
         } },
-      // X's web link cannot carry an image: use the phone's share sheet (pick
-      // X there) so the card goes with the post; on a computer, save it.
-      { cls: 's-x', name: 'X', ic: 'x', run: async () => {
-          if (needSelfie()) return;
-          if (await nativeShare()) return;
-          await download();
-          open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(t('lime').replace(/\n/g, ' '))}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
-          toast('Card saved. Attach it to your post', 'info', 6000);
+      // Straight into X with the text and link; the link shows as a big
+      // picture card of the creator that opens their page.
+      { cls: 's-x', name: 'X', ic: 'x', run: () => {
+          window.open(`https://x.com/intent/post?text=${encodeURIComponent(t('lime').replace(/\n/g, ' '))}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
         } },
-      { cls: 's-more', name: 'Save', ic: 'more', run: async () => {
+      { cls: 's-more', name: 'Save', ic: 'more', run: () => {
           if (needSelfie()) return;
-          await download(); toast('Saved to your phone');
+          const f = fileNow(); if (!f) return notReady();
+          save(f); toast('Saved to your phone');
         } },
     ];
-    const done = (fn, a) => async () => { track('share', { method: a.name.toLowerCase(), content_type: 'story_card', item_id: id, template: pick + 1, placement: opts.sheet ? 'popup' : 'after_page', language: lang }); await fn(); opts.onShare && opts.onShare(); };
+    const done = (fn, a) => () => { track('share', { method: a.name.toLowerCase(), content_type: 'story_card', item_id: id, template: pick + 1, placement: opts.sheet ? 'popup' : 'after_page', language: lang }); fn(); opts.onShare && opts.onShare(); };
     actions.forEach(a => { a.run = done(a.run, a); });
     const head = opts.sheet
       ? [el('h2', { class: 'h', text: `Tell your friends you talked to ${first}` })]
