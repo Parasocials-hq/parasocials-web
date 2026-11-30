@@ -75,7 +75,7 @@
   let ws = null, ctx = null, micStream = null, worklet = null, gain = null;
   let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0, endedAt = 0;
   let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false;
-  let agentSpeaking = false, playUntil = 0, sources = [];
+  let agentSpeaking = false, playUntil = 0, sources = [], quietUntil = 0;
   const PLAY_CUSHION = 0.2; // seconds of audio held before playing resumes
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const secsLeft = () => Math.max(0, Math.round((endsAt - Date.now()) / 1000));
@@ -245,7 +245,11 @@
     worklet.port.onmessage = ({ data }) => {
       if (!connected || ended || !ws || ws.readyState !== 1) return;
       const talking = playUntil > ctx.currentTime + 0.05 || agentSpeaking;
-      if (talking && !muted && isBargeIn(data.rms)) {
+      // isBargeIn runs on every frame so the room's noise floor stays current;
+      // a tap on the call buttons is a loud thump right at the mic, so the
+      // moment after one never counts as the caller talking.
+      const loud = !muted && isBargeIn(data.rms);
+      if (talking && loud && performance.now() > quietUntil) {
         stopPlayback(); agentSpeaking = false; setSpeaking(false); send({ type: 'interrupt' });
       }
       ws.send(muted ? silence : data.pcm);
@@ -296,6 +300,8 @@
     muteBtn.replaceChildren(icon(on ? 'micoff' : 'mic'));
   }
   muteBtn.addEventListener('click', () => setMuted(!muted));
+  // Touching the screen near the mic makes a thump just before the click lands.
+  [controls, ideas].forEach(n => n.addEventListener('pointerdown', () => { quietUntil = performance.now() + 800; }, true));
   endBtn.addEventListener('click', () => finish('done'));
   window.addEventListener('pagehide', () => { if (!ended) { ended = true; try { ws && ws.close(); } catch (_) {} } });
 
