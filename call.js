@@ -72,7 +72,7 @@
   let ws = null, ctx = null, micStream = null, worklet = null, gain = null;
   let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0, endedAt = 0;
   let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false;
-  let agentSpeaking = false, playUntil = 0, sources = [], loudFrames = 0;
+  let agentSpeaking = false, playUntil = 0, sources = [];
   const PLAY_CUSHION = 0.2; // seconds of audio held before playing resumes
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const secsLeft = () => Math.max(0, Math.round((endsAt - Date.now()) / 1000));
@@ -106,6 +106,28 @@
     sources.push(src);
     src.onended = () => { sources = sources.filter(x => x !== src); };
   }
+  // ── barge-in: is the caller talking over her? ───────────────────────
+  // A fixed loudness bar fired on crowd noise and on her own voice leaking
+  // from the speaker, cutting her off mid-sentence. The bar now rides above
+  // the room: the noise floor is the quiet end of the last ~3 s of mic
+  // level, and the caller must stand clearly above it for most of 300 ms.
+  const levels = [], recent = [];
+  let floorLevel = 0.01, sinceFloor = 0;
+  function isBargeIn(rms) {
+    levels.push(rms); if (levels.length > 150) levels.shift();          // 3 s of 20 ms frames
+    if (++sinceFloor >= 25 && levels.length >= 25) {                     // refresh twice a second
+      sinceFloor = 0;
+      const sorted = levels.slice().sort((a, b) => a - b);
+      floorLevel = sorted[Math.floor(sorted.length * 0.2)];
+    }
+    if (levels.length < 25) return false;                               // room not measured yet
+    const bar = Math.max(0.045, floorLevel * 3.5);
+    recent.push(rms > bar); if (recent.length > 15) recent.shift();     // last 300 ms
+    const loud = recent.reduce((n, x) => n + x, 0);
+    if (loud >= 11) { recent.length = 0; return true; }
+    return false;
+  }
+
   function send(obj) { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(obj)); } catch (_) {} }
 
   function ask(text) {
@@ -179,14 +201,22 @@
     const b = await bookingReady;
     if (!b) { starting = false; return; }
     try {
-      if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      // voiceIsolation: the phone's own "voice focus" mode where the browser
+      // offers it (ignored elsewhere); it removes far more crowd noise than
+      // plain noiseSuppression.
+      if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true, channelCount: 1 } });
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
         gain = ctx.createGain(); gain.connect(ctx.destination);
-        await ctx.audioWorklet.addModule('./pcm-capture-worklet.js');
+        await ctx.audioWorklet.addModule('./pcm-capture-worklet.js?v=20261130a');
         const source = ctx.createMediaStreamSource(micStream);
         worklet = new AudioWorkletNode(ctx, 'pcm-capture');
-        source.connect(worklet);
+        // Cut traffic, fan and AC rumble below the voice before it is sent.
+        if (ctx.createBiquadFilter) {
+          const highpass = ctx.createBiquadFilter();
+          highpass.type = 'highpass'; highpass.frequency.value = 90; highpass.Q.value = 0.7;
+          source.connect(highpass); highpass.connect(worklet);
+        } else source.connect(worklet);
         const sink = ctx.createGain(); sink.gain.value = 0; worklet.connect(sink); sink.connect(ctx.destination);
       }
       await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]);
@@ -212,9 +242,9 @@
     worklet.port.onmessage = ({ data }) => {
       if (!connected || ended || !ws || ws.readyState !== 1) return;
       const talking = playUntil > ctx.currentTime + 0.05 || agentSpeaking;
-      if (talking && !muted && data.rms > 0.045) {
-        if (++loudFrames >= 12) { loudFrames = 0; stopPlayback(); agentSpeaking = false; setSpeaking(false); send({ type: 'interrupt' }); }
-      } else loudFrames = 0;
+      if (talking && !muted && isBargeIn(data.rms)) {
+        stopPlayback(); agentSpeaking = false; setSpeaking(false); send({ type: 'interrupt' });
+      }
       ws.send(muted ? silence : data.pcm);
     };
 
