@@ -17,6 +17,7 @@
   const topicList = document.querySelector('[data-person-topics]');
   if (topicList) topicList.replaceChildren(...person.topics.map(topic => { const span = document.createElement('span'); span.textContent = topic; return span; }));
 
+  const track = (e, d) => { try { window.psTrack && window.psTrack(e, d); } catch (_) {} };
   if (page === 'explore') {
     let category = 'all';
     const stored = read('parasocials-saved', []);
@@ -40,18 +41,38 @@
         button.textContent = saved.has(key) ? '♥' : '♡';
       };
       render();
-      button.addEventListener('click', () => { saved.has(key) ? saved.delete(key) : saved.add(key); write('parasocials-saved', [...saved]); render(); filter(); });
+      button.addEventListener('click', () => { saved.has(key) ? saved.delete(key) : saved.add(key); write('parasocials-saved', [...saved]); render(); filter(); track('creator_saved', { creator_id: key, saved: saved.has(key) ? 'yes' : 'no' }); });
     });
     document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
       category = button.dataset.filter;
+      track('explore_filter', { category });
       document.querySelectorAll('[data-filter]').forEach(item => { item.classList.toggle('selected', item === button); item.setAttribute('aria-pressed', String(item === button)); });
       filter();
     }));
-    document.querySelector('#search').addEventListener('input', filter);
+    let searchTimer;
+    document.querySelector('#search').addEventListener('input', e => {
+      filter();
+      clearTimeout(searchTimer);
+      const q = e.target.value.trim().toLowerCase().slice(0, 40);
+      if (q) searchTimer = setTimeout(() => track('search', { search_term: q, results: document.querySelectorAll('.person-card:not([hidden])').length }), 1200);
+    });
   }
 
   if (page === 'person') {
-    document.querySelector('.start-session').href = `./checkout.html?id=${id}`;
+    const start = document.querySelector('.start-session');
+    start.href = `./checkout.html?id=${id}`;
+    // Only creators set up in live-config take calls; the rest say so here
+    // instead of leading to a dead end.
+    const LIVE_IDS = ['sreemukhi', 'swaroop', 'bhagyashree-mote', 'bhagyashree'];
+    if (!LIVE_IDS.includes(id)) start.addEventListener('click', e => {
+      e.preventDefault();
+      track('coming_soon_click', { creator_id: id });
+      if (document.querySelector('.coming-soon')) return;
+      const note = document.createElement('p');
+      note.className = 'coming-soon'; note.setAttribute('role', 'status');
+      note.textContent = `Coming soon. ${person.name.split(' ')[0]} isn’t taking calls yet — check back in a few days.`;
+      start.insertAdjacentElement('afterend', note);
+    });
   }
 
   if (page === 'call') {
@@ -149,14 +170,17 @@
     const drafts = (() => { try { return JSON.parse(localStorage.getItem(config.localStorageKey) || '[]'); } catch (_) { return []; } })();
     drafts.push(submission);
     try { localStorage.setItem(config.localStorageKey, JSON.stringify(drafts)); } catch (_) {}
-    if (config.mode === 'email' && config.emailEndpoint) {
-      try {
-        const response = await fetch(config.emailEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ ...submission, _subject: 'New Parasocials creator inbound', _captcha: 'false' }) });
-        if (!response.ok) throw new Error(`Email relay returned ${response.status}`);
-        message.textContent = 'Thanks — your details have been sent.';
-      } catch (_) { message.textContent = 'Saved locally while the email relay finishes activation.'; }
-    } else message.textContent = 'Saved on this device for now. Email delivery is not configured.';
+    // Applications go to the Parasocials backend (stored with the others,
+    // reviewed by the team). The copy kept on this device is only a backup.
+    try {
+      const api = (window.PARASOCIALS_LIVE && window.PARASOCIALS_LIVE.apiBase) || 'https://api.parasocials.co';
+      const response = await fetch(`${api}/applications`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ name: submission.name, social_handle: submission.social || '-', known_for: `Email: ${submission.email || '-'} · from ${location.hostname}` }) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      message.textContent = 'Thank you! We’ve got your details and will reach out soon.';
+    } catch (_) { message.textContent = 'Couldn’t send that just now. Please check your internet and try again.'; message.hidden = false; return; }
     message.hidden = false;
+    track('creator_application_submit');
     creatorForm.reset();
   });
 })();

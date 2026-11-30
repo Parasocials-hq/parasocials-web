@@ -12,6 +12,9 @@
   const person = people[id];
 
   const $ = (sel, root = document) => root.querySelector(sel);
+  // Analytics (analytics.js). A no-op if it didn't load.
+  const track = (event, data) => { try { window.psTrack && window.psTrack(event, { creator_id: id, ...data }); } catch (_) {} };
+  const priceOf = minutes => { const p = LIVE && LIVE.packages.find(x => x.minutes === minutes); return p ? p.price : undefined; };
   function el(tag, attrs = {}, ...children) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -116,8 +119,51 @@
     return { close, sheet };
   }
 
+  // Instagram / Facebook / Snapchat… open links in their own built-in
+  // browser, where Google blocks sign-in and the mic often does not work.
+  function inAppBrowser() {
+    const ua = navigator.userAgent || '';
+    if (/Instagram/i.test(ua)) return 'Instagram';
+    if (/FBAN|FBAV|FB_IAB|FB4A|FBIOS/i.test(ua)) return 'Facebook';
+    if (/Snapchat/i.test(ua)) return 'Snapchat';
+    if (/LinkedInApp/i.test(ua)) return 'LinkedIn';
+    if (/\bLine\//i.test(ua)) return 'LINE';
+    if (/Android/i.test(ua) && /; wv\)/.test(ua)) return 'this app';
+    return null;
+  }
+  const isAndroid = () => /Android/i.test(navigator.userAgent || '');
+  function openInBrowser() {
+    if (isAndroid()) {
+      const target = `${location.host}${location.pathname}${location.search}`;
+      location.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+    }
+  }
+  function browserSheet(app) {
+    const first = person ? person.name.split(' ')[0] : '';
+    const copy = el('button', { class: 'link', type: 'button', text: 'Copy link' });
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(location.href); copy.textContent = 'Link copied ✓'; } catch (_) { copy.textContent = location.href; }
+    });
+    const steps = isAndroid()
+      ? [el('button', { class: 'btn2', type: 'button', text: 'Open in Chrome', onclick: () => { track('inapp_open_browser', { app }); openInBrowser(); } })]
+      : [el('ol', { class: 'steps' },
+          el('li', { text: 'Tap ••• at the top right' }),
+          el('li', { text: app === 'Instagram' ? 'Tap “Open in external browser”' : 'Tap “Open in Safari”' }))];
+    track('inapp_browser_prompt', { app });
+    return openSheet(el('div', {},
+      el('h2', { class: 'h', text: `Open in ${isAndroid() ? 'Chrome' : 'Safari'} to talk to ${first}` }),
+      el('p', { class: 'sub', text: `${app}’s built-in browser can’t sign you in or use your mic. It takes one tap.` }),
+      ...steps,
+      el('p', { class: 'note' }, copy)));
+  }
+
   function signIn() {
     if (getAuth()) return Promise.resolve(getAuth());
+    const app = inAppBrowser();
+    if (app && app !== 'this app') {
+      browserSheet(app);
+      return Promise.reject(Object.assign(new Error('in-app browser'), { quiet: true }));
+    }
     return new Promise((resolve, reject) => {
       let done = false;
       const err = el('p', { class: 'err', role: 'alert', hidden: true });
@@ -133,10 +179,13 @@
         gbox, phoneBox, emailBox, err,
         el('p', { class: 'note', text: 'We never post anything or share your details.' }),
         el('p', { class: 'note' }, emailLink));
-      const ui = openSheet(body, { onClose: () => { if (!done) reject(Object.assign(new Error('cancelled'), { quiet: true })); } });
-      const finish = data => {
+      track('login_prompt');
+      const ui = openSheet(body, { onClose: () => { if (!done) { track('login_cancel'); reject(Object.assign(new Error('cancelled'), { quiet: true })); } } });
+      const finish = (data, method) => {
         done = true;
         setAuth({ token: data.access_token, email: data.email || '', phone: data.phone || '', userId: data.user_id });
+        try { window.psIdentify && window.psIdentify(); } catch (_) {}
+        track('login', { method });
         ui.close(); resolve(getAuth());
       };
 
@@ -144,8 +193,8 @@
         google.accounts.id.initialize({
           client_id: LIVE.googleClientId, auto_select: false, ux_mode: 'popup',
           callback: async resp => {
-            try { say(''); finish(await api('/auth/google', { method: 'POST', body: { id_token: resp.credential }, auth: false })); }
-            catch (e) { say(`Couldn’t sign you in: ${e.message}`); }
+            try { say(''); finish(await api('/auth/google', { method: 'POST', body: { id_token: resp.credential }, auth: false }), 'google'); }
+            catch (e) { track('login_error', { method: 'google' }); say(`Couldn’t sign you in: ${e.message}`); }
           },
         });
         google.accounts.id.renderButton(gbox, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(340, innerWidth - 40) });
@@ -167,8 +216,8 @@
       e.preventDefault();
       if (!email.value.trim() || !pass.value) { say('Enter your email and password.'); return; }
       go.disabled = true; go.textContent = 'Signing in…';
-      try { say(''); finish(await api('/auth/password', { method: 'POST', body: { email: email.value.trim(), password: pass.value }, auth: false })); }
-      catch (err) { say(err.message || 'Couldn’t sign you in.'); }
+      try { say(''); finish(await api('/auth/password', { method: 'POST', body: { email: email.value.trim(), password: pass.value }, auth: false }), 'email'); }
+      catch (err) { track('login_error', { method: 'email' }); say(err.message || 'Couldn’t sign you in.'); }
       finally { go.disabled = false; go.textContent = 'Sign in'; }
     });
     box.append(el('div', { class: 'or', text: 'or use email' }), form);
@@ -203,8 +252,10 @@
         confirmation = await firebase.auth().signInWithPhoneNumber(`+91${digits}`, verifier);
         step1.hidden = true; step2.hidden = false;
         step2.querySelector('.sub').textContent = `Code sent to +91 ${digits}`;
+        track('otp_sent');
         code.focus();
       } catch (e) {
+        track('login_error', { method: 'phone', step: 'send_otp', error_code: (e && e.code) || 'unknown' });
         say(e && e.code === 'auth/too-many-requests' ? 'Too many tries. Please wait a bit, or use Google.' : 'Couldn’t send the code. Check the number and try again.');
         try { verifier && verifier.clear(); } catch (_) {}
         verifier = null;
@@ -217,8 +268,9 @@
       try {
         const cred = await confirmation.confirm(c);
         const token = await cred.user.getIdToken();
-        finish(await api('/auth/phone', { method: 'POST', body: { id_token: token }, auth: false }));
+        finish(await api('/auth/phone', { method: 'POST', body: { id_token: token }, auth: false }), 'phone');
       } catch (e) {
+        track('login_error', { method: 'phone', step: 'verify_otp', error_code: (e && e.code) || 'unknown' });
         say(e && e.code === 'auth/invalid-verification-code' ? 'That code isn’t right. Try again.' : `Couldn’t verify: ${e.message || e}`);
       } finally { verify.disabled = false; verify.textContent = 'Verify & continue'; }
     }
@@ -229,6 +281,10 @@
 
   // ── payment: create order → Razorpay → verify. Resolves with booking id.
   async function pay(minutes, { extendBookingId, onOpen } = {}) {
+    const kind = extendBookingId ? 'topup' : 'new';
+    const value = priceOf(minutes);
+    const items = [{ item_id: id, item_name: person ? person.name : id, item_category: kind === 'topup' ? 'top-up' : 'call', item_variant: `${minutes} min`, price: value, quantity: 1 }];
+    track('begin_checkout', { currency: 'INR', value, minutes, purchase_kind: kind, items });
     const notes = { source: location.hostname, site_creator: id };
     if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
     const order = await api('/payment/create-order', { method: 'POST', body: {
@@ -247,16 +303,22 @@
             const v = await api('/payment/verify-payment', { method: 'POST', body: {
               razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature,
             } });
+            track('purchase', { transaction_id: r.razorpay_payment_id, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: v.booking_id, items });
             resolve(v.booking_id);
-          } catch (e) { reject(new Error(`Payment received, but we couldn’t confirm it (${e.message}). Don’t pay again — contact support.`)); }
+          } catch (e) { track('payment_verify_failed', { minutes, purchase_kind: kind }); reject(new Error(`Payment received, but we couldn’t confirm it (${e.message}). Don’t pay again — contact support.`)); }
         },
-        modal: { ondismiss: () => reject(Object.assign(new Error('Payment cancelled.'), { quiet: true })) },
+        modal: { ondismiss: () => { track('payment_cancelled', { minutes, purchase_kind: kind, value }); reject(Object.assign(new Error('Payment cancelled.'), { quiet: true })); } },
       });
-      rzp.on('payment.failed', r => reject(new Error((r && r.error && r.error.description) || 'Payment failed.')));
+      rzp.on('payment.failed', r => {
+        const err = (r && r.error) || {};
+        track('payment_failed', { minutes, purchase_kind: kind, value, error_code: err.code, error_reason: err.reason, payment_method: err.metadata && err.metadata.payment_method });
+        reject(new Error(err.description || 'Payment failed.'));
+      });
       rzp.open();
+      track('payment_opened', { minutes, purchase_kind: kind, value });
       onOpen && onOpen();
     });
   }
 
-  window.PS = { LIVE, live, person, id, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, openSheet };
+  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, openSheet, inAppBrowser, browserSheet };
 })();

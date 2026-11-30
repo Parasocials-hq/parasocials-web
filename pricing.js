@@ -1,7 +1,8 @@
-// Pricing page: pick a session → sign in → pay → call.
+// Pricing page: pick a session → sign in → pay → call. One screen, no
+// scrolling: who you are calling, the plans, the button.
 (function () {
   'use strict';
-  const { LIVE, live, person, id, $, el, icon, toast, getAuth, activeBooking, signIn, pay } = window.PS;
+  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, activeBooking, signIn, pay, inAppBrowser, browserSheet } = window.PS;
   const root = $('#app');
   if (!live || !person) { root.append(el('p', { class: 'err-card', text: 'This creator isn’t taking calls yet.' })); return; }
   const first = person.name.split(' ')[0];
@@ -9,52 +10,45 @@
 
   let pkg = LIVE.packages.find(p => p.badge === 'Most loved') || LIVE.packages[0];
   let busy = false;
+  track('pricing_view', { signed_in: getAuth() ? 'yes' : 'no' });
 
-  // Call language, chosen here so payment can go straight into the call.
-  const langKey = `ps-lang-${id}`;
-  let lang = (() => { try { return localStorage.getItem(langKey); } catch (_) { return null; } })();
-  if (!live.languages.some(l => l.code === lang)) lang = live.languages[0].code;
-  const langBtns = live.languages.map(l => {
-    const b = el('button', { class: 'lang', type: 'button', role: 'radio', 'aria-checked': String(l.code === lang), text: l.name });
-    b.addEventListener('click', () => {
-      lang = l.code; langBtns.forEach(x => x.setAttribute('aria-checked', String(x === b)));
-      try { localStorage.setItem(langKey, lang); } catch (_) {}
-    });
-    return b;
-  });
-  try { localStorage.setItem(langKey, lang); } catch (_) {}
-  const langRow = live.languages.length > 1
-    ? el('div', { class: 'lang-row', role: 'radiogroup', 'aria-label': 'Call language' }, el('span', { class: 'lang-label', text: 'Talk in' }), langBtns)
+  // The call starts in the creator's main language; the conversation
+  // switches by itself if the caller speaks another one.
+  const lang = live.languages[0].code;
+
+  // Opened inside Instagram/Facebook: say so before they pick and pay.
+  const app = inAppBrowser && inAppBrowser();
+  const inApp = app && app !== 'this app'
+    ? el('button', { class: 'inapp', type: 'button', onclick: () => browserSheet(app) },
+        el('span', { text: `Opened from ${app}? Open in your browser for the call to work` }), el('b', { text: 'Open →' }))
     : null;
 
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
   const cards = LIVE.packages.map(p => {
-    const b = el('button', { class: 'pack', type: 'button', role: 'radio', 'data-tone': p.tone, 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes, ${p.label}, ₹${p.price}` },
+    const b = el('button', { class: 'pack', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes, ₹${p.price}` },
       p.badge ? el('span', { class: 'badge', text: p.badge }) : null,
-      el('span', { class: 'mins', 'aria-hidden': 'true' }, String(p.minutes), el('small', { text: 'min' })),
-      el('span', { class: 'label', text: p.label, 'aria-hidden': 'true' }),
+      el('span', { class: 'mins', 'aria-hidden': 'true', text: `${p.minutes} min` }),
       el('span', { class: 'price', text: `₹${p.price}`, 'aria-hidden': 'true' }),
     );
-    b.addEventListener('click', () => { pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint(); });
+    b.addEventListener('click', () => { pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint(); track('package_selected', { minutes: p.minutes, value: p.price, currency: 'INR' }); });
     return b;
   });
 
   const cta = el('button', { class: 'cta', type: 'button' });
-  const fine = el('p', { class: 'fine', text: 'UPI · cards · wallets — your minutes start when the call connects' });
 
-  root.append(
+  root.append(...[
     el('div', { class: 'topbar' },
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
       el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })),
-      el('span', { style: 'width:44px' })),
+      el('span', { class: 'topbar-gap' })),
+    inApp,
     el('div', { class: 'avatar' }, el('img', { src: `assets/${person.photo}`, alt: '' }), el('span', { class: 'live-dot', title: 'Available now' })),
     el('h1', { class: 'title h', text: `Talk to ${first}` }),
-    el('p', { class: 'tagline', text: live.tagline || person.category }),
-    langRow,
     resume,
-    el('div', { class: 'packs', role: 'radiogroup', 'aria-label': 'Choose your session' }, cards),
-  );
-  document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta, fine)));
+    el('p', { class: 'pick-label', text: 'Choose your call time' }),
+    el('div', { class: 'packs', role: 'radiogroup', 'aria-label': 'Choose your call time' }, cards),
+  ].filter(Boolean));
+  document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta)));
 
   function paint() {
     cta.replaceChildren(icon('phone'), document.createTextNode(busy ? 'Opening payment…' : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
@@ -70,18 +64,21 @@
       const mins = Math.max(1, Math.floor(b.remaining_seconds / 60));
       resume.href = `./call.html?id=${encodeURIComponent(id)}&booking=${b.id}`;
       resume.replaceChildren(el('span', {}, el('b', { text: `${mins} min` }), ' left with ', first), el('span', { class: 'go', text: 'Call now →' }));
+      if (resume.hidden) track('resume_offer_shown', { minutes_left: mins });
       resume.hidden = false;
     } catch (_) { resume.hidden = true; }
   }
   showResume();
+  resume.addEventListener('click', () => track('resume_click'));
 
   cta.addEventListener('click', async () => {
     if (busy) return;
+    track('pay_button_click', { minutes: pkg.minutes, value: pkg.price, currency: 'INR', language: lang, signed_in: getAuth() ? 'yes' : 'no' });
     try {
       await signIn();
       busy = true; paint();
       const bookingId = await pay(pkg.minutes);
-      location.href = `./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}`;
+      location.href = `./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}&paid=1`;
     } catch (e) {
       if (!e.quiet) toast(e.message, 'error', 6000);
       showResume();

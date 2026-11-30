@@ -240,3 +240,19 @@ body[data-page=person] .world-orbit,body[data-page=person] .world-pedestal{displ
 body[data-page=person] .cinematic-stage{background:transparent;border-radius:0;overflow:visible}
 body[data-page=person] .cinematic-portrait{width:100%;height:100%;border-radius:0;mask-image:none;-webkit-mask-image:none}
 
+
+/* Creator page on phones: photo, name and the "Start conversation" button
+   all on the first screen, no scrolling needed to reach the button. */
+@media(max-width:760px){
+body[data-page=person] .header{min-height:64px}
+body[data-page=person] .creator-profile{gap:14px;padding:10px 0 32px}
+body[data-page=person] .cinematic-stage{height:clamp(220px,calc(100svh - 340px),440px);max-height:none}
+body[data-page=person] .cinematic-portrait img{object-position:50% 15%}
+body[data-page=person] .person-intro .eyebrow{margin-bottom:6px}
+body[data-page=person] .creator-profile .person-intro h1{font-size:clamp(38px,11vw,50px);margin-bottom:4px;letter-spacing:-1.5px}
+body[data-page=person] .creator-profile .person-description{font-size:16px;margin-bottom:0}
+body[data-page=person] .creator-profile .topic-list{margin:10px 0 14px}
+body[data-page=person] .creator-profile .start-session{width:100%;min-height:54px}
+body[data-page=person] .creator-profile .fine-print{margin-top:10px}
+}
+.coming-soon{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--lime);color:var(--ink);font-size:15px;line-height:1.4}

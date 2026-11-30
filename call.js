@@ -3,7 +3,7 @@
 // Talks to the backend's /ws/voice.
 (function () {
   'use strict';
-  const { LIVE, live, person, id, $, el, icon, toast, getAuth, api, activeBooking, pay, openSheet } = window.PS;
+  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, api, activeBooking, pay, openSheet } = window.PS;
   const root = $('#app');
   if (!live || !person) { root.append(el('p', { class: 'err-card', text: 'This creator isn’t taking calls yet.' })); return; }
   const first = person.name.split(' ')[0];
@@ -11,9 +11,9 @@
   const logo = (dark) => el('img', { src: `assets/brand/logo-${dark ? 'dark' : 'light'}.svg`, alt: 'parasocials' });
   document.title = `${first} · Parasocials`;
 
-  // Language was picked on the pricing page (or last time).
-  const saved = (() => { try { return localStorage.getItem(`ps-lang-${id}`); } catch (_) { return null; } })();
-  const language = (live.languages.find(l => l.code === saved) || live.languages[0]).code;
+  // The call opens in the creator's main language and follows the caller
+  // if they speak another one.
+  const language = live.languages[0].code;
 
   // ── layout ──────────────────────────────────────────────────────────
   const timeEl = el('b', { text: '--:--' });
@@ -22,10 +22,15 @@
   const tapStart = el('button', { class: 'tap-start', type: 'button', hidden: true }, icon('phone'), el('span', { text: 'Tap to start' }));
   // The photo is the screen: it fills the top and fades into the dark,
   // with the name, suggestions and controls sitting on the fade.
-  const portrait = el('div', { class: 'portrait', 'aria-hidden': 'true' }, el('img', { src: `assets/${person.photo}`, alt: '' }));
+  const portraitImg = el('img', { src: `assets/${person.photo}`, alt: '' });
+  const portrait = el('div', { class: 'portrait', 'aria-hidden': 'true' }, portraitImg);
+  // The frame takes the photo's own shape (within limits) so it is not
+  // over-zoomed and the face sits just under the header.
+  portraitImg.addEventListener('load', () => { if (portraitImg.naturalWidth) portrait.style.setProperty('--photo-ar', `${portraitImg.naturalWidth} / ${portraitImg.naturalHeight}`); });
   const who = el('div', { class: 'who' },
     el('h1', { class: 'name h', text: person.name }),
-    el('p', { class: 'state' }, el('span', { class: 'bars', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i')), stateText));
+    el('p', { class: 'state' }, el('span', { class: 'bars', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i')), stateText),
+    el('p', { class: 'ai-tag', text: `AI voice of ${first} · not the real ${first}` }));
 
   const chips = el('div', { class: 'chips' });
   const ideas = el('div', { class: 'ideas' }, chips);
@@ -49,20 +54,22 @@
   function setChips(items) {
     chips.replaceChildren(...items.slice(0, 4).map(t => {
       const b = el('button', { class: 'chip', type: 'button', text: t });
-      b.addEventListener('click', () => { if (ask(t)) b.classList.add('sent'); });
+      b.addEventListener('click', () => { if (ask(t)) { b.classList.add('sent'); stats.suggestions++; track('suggestion_tap', { suggestion_source: chipSource, position: items.indexOf(t) + 1 }); } });
       return b;
     }));
     ideas.hidden = !items.length;
   }
+  let chipSource = 'starter';
+  const stats = { suggestions: 0, interruptions: 0, mutes: 0, topups: 0 };
   setChips((live.starters && (live.starters[language] || live.starters.en)) || []);
 
   // ── booking ─────────────────────────────────────────────────────────
   let booking = null;
   const bookingReady = (async () => {
-    if (!getAuth()) { toPricing(); return null; }
+    if (!getAuth()) { track('call_redirect_to_pricing', { reason: 'signed_out' }); toPricing(); return null; }
     try {
       booking = await activeBooking();
-      if (!booking) { toPricing(); return null; }
+      if (!booking) { track('call_redirect_to_pricing', { reason: 'no_minutes' }); toPricing(); return null; }
       return booking;
     } catch (e) {
       if (e.code === 'auth') { toPricing(); return null; }
@@ -75,7 +82,7 @@
   let ws = null, ctx = null, micStream = null, worklet = null, gain = null;
   let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0, endedAt = 0;
   let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false;
-  let agentSpeaking = false, playUntil = 0, sources = [], quietUntil = 0;
+  let agentSpeaking = false, playUntil = 0, sources = [], quietUntil = 0, connectAt = 0, endCause = null;
   const PLAY_CUSHION = 0.2; // seconds of audio held before playing resumes
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const secsLeft = () => Math.max(0, Math.round((endsAt - Date.now()) / 1000));
@@ -84,7 +91,7 @@
   function setSpeaking(on) {
     callView.classList.toggle('speaking', on);
     callView.classList.toggle('listening', !on && connected);
-    setState(on ? `${first} is talking` : 'Listening');
+    setState(on ? `${first} is talking` : (muted ? 'Muted' : 'Listening'));
   }
   function stopPlayback() {
     sources.forEach(s => { try { s.stop(); } catch (_) {} });
@@ -146,7 +153,7 @@
     timer.classList.toggle('low', left <= 30);
     if (left <= 15 && left > 0 && !topupOffered && !paying) { topupOffered = true; offerTopup(); }
     if (topupOpen) topupOpen.querySelector('.countdown').textContent = paying ? 'Your call is on hold while you pay' : `${left}s left`;
-    if (left <= 0 && !paying && Date.now() - endsAt > 6000) finish('done');
+    if (left <= 0 && !paying && Date.now() - endsAt > 6000) { endCause = 'time_up'; finish('done'); }
   }
 
   // ── top-up in the last seconds ──────────────────────────────────────
@@ -163,6 +170,7 @@
       el('p', { class: 'note' }, el('button', { class: 'link', type: 'button', text: 'Not now', onclick: () => ui.close() })));
     const ui = openSheet(body, { onClose: () => { topupOpen = null; } });
     topupOpen = ui.sheet;
+    track('topup_offered', { seconds_left: secsLeft() });
     tick();
 
     async function buy(p) {
@@ -175,6 +183,7 @@
       try {
         await pay(p.minutes, { extendBookingId: booking.id });
         send({ type: 'extended' });
+        stats.topups++;
         toast(`+${p.minutes} min added. Keep going!`);
         topupOffered = false;
       } catch (e) {
@@ -194,8 +203,46 @@
     tapStart.querySelector('span').textContent = label;
     tapStart.hidden = false;
     setState('Ready');
+    track('call_tap_needed', { reason: /mic/.test(label) ? 'mic_permission' : 'audio_blocked' });
   }
   tapStart.addEventListener('click', () => { tapStart.hidden = true; start(true); });
+
+  // ── microphone: say why before the browser asks, help if blocked ─────
+  async function micState() {
+    try { return (await navigator.permissions.query({ name: 'microphone' })).state; } catch (_) { return 'unknown'; }
+  }
+  let micHelp = null;
+  function askForMic() {
+    starting = false;
+    setState('Ready');
+    const go = el('button', { class: 'btn2', type: 'button' }, document.createTextNode('Start the call'));
+    const body = el('div', { class: 'mic-ask' },
+      el('img', { class: 'mic-ask-photo', src: `assets/${person.photo}`, alt: '' }),
+      el('h2', { class: 'h', text: `${first} needs to hear you` }),
+      el('p', { class: 'sub', text: 'Your phone will ask to use the microphone. Tap “Allow”.' }),
+      el('p', { class: 'ai-disclose', text: `You’ll be talking to the AI voice of ${first}, made with ${first}’s permission. It is not the real ${first}.` }),
+      go);
+    track('mic_preprompt_shown');
+    const ui = openSheet(body, {});
+    go.addEventListener('click', () => { ui.close(); start(true); });
+  }
+  function micBlocked() {
+    starting = false;
+    setState('Microphone is off');
+    if (micHelp) return;
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const steps = ios
+      ? ['Tap “aA” in the address bar', 'Tap “Website Settings”', 'Set Microphone to “Allow”', 'Come back and tap “Try again”']
+      : ['Tap the 🔒 or ⓘ icon next to parasocials.co at the top', 'Tap “Permissions” (or “Site settings”)', 'Turn on “Microphone”', 'Come back and tap “Try again”'];
+    const retry = el('button', { class: 'btn2', type: 'button', text: 'Try again' });
+    const body = el('div', {},
+      el('h2', { class: 'h', text: 'Turn on your microphone' }),
+      el('p', { class: 'sub', text: `${first} can’t hear you yet. Your minutes have not started.` }),
+      el('ol', { class: 'steps' }, steps.map(t => el('li', { text: t }))),
+      retry);
+    micHelp = openSheet(body, { onClose: () => { micHelp = null; needTap('Tap to try again'); } });
+    retry.addEventListener('click', () => { const h = micHelp; micHelp = null; h && h.close(); location.reload(); });
+  }
 
   async function start(fromTap) {
     if (connected || ended || starting) return;
@@ -203,6 +250,11 @@
     setState('Connecting…');
     const b = await bookingReady;
     if (!b) { starting = false; return; }
+    if (!fromTap && !micStream) {
+      const state = await micState();
+      if (state === 'denied') return micBlocked();
+      if (state !== 'granted') return askForMic();
+    }
     try {
       // voiceIsolation: the phone's own "voice focus" mode where the browser
       // offers it (ignored elsewhere); it removes far more crowd noise than
@@ -225,8 +277,10 @@
       await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]);
       if (ctx.state && ctx.state !== 'running' && !fromTap) return needTap(`Tap to start your call with ${first}`);
     } catch (e) {
-      if (e && e.name === 'NotAllowedError') return needTap(fromTap ? 'Allow the mic in your browser settings, then tap' : 'Tap and allow the mic to start');
+      if (e && e.name === 'NotAllowedError') track('mic_permission_denied', { after_tap: fromTap ? 'yes' : 'no' });
+      if (e && e.name === 'NotAllowedError') return micBlocked();
       starting = false;
+      track('call_audio_error', { error_name: (e && e.name) || 'unknown' });
       toast(`Couldn’t start audio: ${e.message || e}`, 'error', 7000);
       return needTap('Tap to try again');
     }
@@ -237,7 +291,9 @@
     const a = getAuth();
     if (!a) return toPricing();
     ws = new WebSocket(LIVE.wsUrl);
-    setTimeout(() => { if (!connected && !ended) finish('The call couldn’t connect. Check your internet and try again.'); }, 20000);
+    connectAt = Date.now();
+    track('call_connecting', { language });
+    setTimeout(() => { if (!connected && !ended) endCause = 'connect_timeout'; if (!connected && !ended) finish('The call couldn’t connect. Check your internet and try again.'); }, 20000);
     ws.binaryType = 'arraybuffer';
     const silence = new Int16Array(320).buffer;
     ws.onopen = () => ws.send(JSON.stringify({ token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: true }));
@@ -251,6 +307,7 @@
       const loud = !muted && isBargeIn(data.rms);
       if (talking && loud && performance.now() > quietUntil) {
         stopPlayback(); agentSpeaking = false; setSpeaking(false); send({ type: 'interrupt' });
+        stats.interruptions++;
       }
       ws.send(muted ? silence : data.pcm);
     };
@@ -258,7 +315,7 @@
     ws.onmessage = ev => {
       if (typeof ev.data !== 'string') { playPcm(ev.data); return; }
       let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
-      if (m.error) { finish(m.error === 'Internal server error' ? 'The call couldn’t start. Please try again in a moment.' : m.error); return; }
+      if (m.error) { endCause = 'server_error'; finish(m.error === 'Internal server error' ? 'The call couldn’t start. Please try again in a moment.' : m.error); return; }
       switch (m.type) {
         case 'init_ack': {
           connected = true; starting = false; startedAt = Date.now();
@@ -268,6 +325,7 @@
           endsAt = Date.now() + secs * 1000;
           timerId = setInterval(tick, 250); tick();
           setSpeaking(false);
+          track('call_started', { language, booked_minutes: booking.duration_minutes, seconds_available: secs, connect_ms: Date.now() - connectAt });
           break;
         }
         case 'AgentAudioStart': agentSpeaking = true; setSpeaking(true); break;
@@ -279,17 +337,17 @@
         }
         case 'interrupt_ack': stopPlayback(); break;
         case 'suggestions':
-          if (Array.isArray(m.items) && m.items.length) setChips(m.items);
+          if (Array.isArray(m.items) && m.items.length) { chipSource = 'live'; setChips(m.items); }
           break;
         case 'time_update':
           if (typeof m.remaining_seconds === 'number') { endsAt = Date.now() + m.remaining_seconds * 1000; if (m.remaining_seconds > 30) topupOffered = false; tick(); }
           break;
-        case 'timeout': if (!paying) finish('done'); break;
-        case 'ended': finish(m.message || 'The call ended.'); break;
+        case 'timeout': if (!paying) { endCause = 'time_up'; finish('done'); } break;
+        case 'ended': endCause = 'server_ended'; finish(m.message || 'The call ended.'); break;
         default: break;
       }
     };
-    ws.onclose = () => { if (!ended) finish(connected ? 'done' : 'The call couldn’t connect. Please try again.'); };
+    ws.onclose = () => { if (!ended && !endCause) endCause = connected ? 'connection_lost' : 'connect_failed'; if (!ended) finish(connected ? 'done' : 'The call couldn’t connect. Please try again.'); };
     ws.onerror = () => {};
   }
   start(false);
@@ -298,15 +356,29 @@
     muted = on;
     muteBtn.setAttribute('aria-pressed', String(on));
     muteBtn.replaceChildren(icon(on ? 'micoff' : 'mic'));
+    callView.classList.toggle('muted', on);
+    if (connected && !ended && !agentSpeaking) setState(on ? 'Muted' : 'Listening');
   }
-  muteBtn.addEventListener('click', () => setMuted(!muted));
+  muteBtn.addEventListener('click', () => { setMuted(!muted); if (muted) stats.mutes++; track('mute_toggle', { muted: muted ? 'yes' : 'no' }); });
   // Touching the screen near the mic makes a thump just before the click lands.
   [controls, ideas].forEach(n => n.addEventListener('pointerdown', () => { quietUntil = performance.now() + 800; }, true));
-  endBtn.addEventListener('click', () => finish('done'));
-  window.addEventListener('pagehide', () => { if (!ended) { ended = true; try { ws && ws.close(); } catch (_) {} } });
+  endBtn.addEventListener('click', () => { endCause = 'user_hangup'; finish('done'); });
+  window.addEventListener('pagehide', () => { if (!ended) { trackEnd('left_page', null); ended = true; try { ws && ws.close(); } catch (_) {} } });
+
+  // One call_ended per call: how long it lasted and how it ended.
+  function trackEnd(cause, error) {
+    const talkedSec = connected && startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0;
+    track('call_ended', {
+      end_reason: cause || 'unknown', connected: connected ? 'yes' : 'no', duration_sec: talkedSec,
+      seconds_left: connected ? secsLeft() : undefined, language,
+      suggestions_used: stats.suggestions, interruptions: stats.interruptions, mutes: stats.mutes, topups: stats.topups,
+      error_message: error ? String(error).slice(0, 100) : undefined,
+    });
+  }
 
   function finish(reason) {
     if (ended) return;
+    trackEnd(endCause || (reason && reason !== 'done' ? 'error' : 'unknown'), reason && reason !== 'done' ? reason : null);
     ended = true; endedAt = Date.now();
     clearInterval(timerId);
     send({ type: 'close' });
@@ -326,6 +398,7 @@
     setState('Call ended');
     timer.hidden = true;
     const later = el('button', { class: 'link', type: 'button', text: 'Maybe later' });
+    track('share_prompt_shown');
     const body = el('div', {}, window.PSShare.section({ sheet: true, onShare: () => { later.textContent = 'Done'; } }),
       el('p', { class: 'note' }, later));
     const ui = openSheet(body, { onClose: () => showAfter(null, true) });
@@ -344,26 +417,25 @@
     document.body.classList.remove('in-call');
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.content = '#F5F2E8';
-    const againNote = el('p', { class: 'again-note', text: `From ₹${Math.min(...LIVE.packages.map(p => p.price))}` });
-    const again = el('button', { class: 'cta', type: 'button' }, icon('phone'), document.createTextNode(`Talk to ${first} again`));
+    const again = el('button', { class: 'cta cta-lime', type: 'button' }, icon('phone'), document.createTextNode(`Talk to ${first} again`));
     let leftBooking = null;
-    activeBooking().then(b => { if (b && b.remaining_seconds > 20) { leftBooking = b; againNote.textContent = `You still have ${Math.max(1, Math.floor(b.remaining_seconds / 60))} min left`; } }).catch(() => {});
+    activeBooking().then(b => { if (b && b.remaining_seconds > 20) leftBooking = b; }).catch(() => {});
     again.addEventListener('click', () => {
+      track('call_again_click', { has_minutes_left: leftBooking ? 'yes' : 'no', after_error: error ? 'yes' : 'no' });
       location.href = leftBooking ? `./call.html?id=${encodeURIComponent(id)}&booking=${leftBooking.id}` : `./checkout.html?id=${encodeURIComponent(id)}`;
     });
 
     page.append(el('div', { class: 'topbar' },
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
-      el('span', { class: 'brand' }, logo()), el('span', { style: 'width:44px' })));
+      el('span', { class: 'brand' }, logo()), el('span', { class: 'topbar-gap' })));
 
     const head = el('header', { class: 'after-head' },
       el('img', { class: 'after-photo', src: `assets/${person.photo}`, alt: '' }),
       el('h1', { class: 'h', text: person.name }));
-    if (error) head.append(el('p', { class: 'eyebrow', text: 'Call ended' }), el('p', { class: 'err-card', text: error }));
-    else if (talked) head.append(el('p', { class: 'eyebrow', text: `Call ended · ${talkedFor()}` }));
+    if (error) head.append(el('p', { class: 'err-card', text: error }));
     page.append(head);
 
-    page.append(el('section', { class: 'again-block' }, again, againNote));
+    page.append(el('section', { class: 'again-block' }, again));
 
     if (!error && talked) {
       if (window.PSShare) page.append(window.PSShare.section());
@@ -380,6 +452,7 @@
     stars.forEach((s, i) => s.addEventListener('click', async () => {
       stars.forEach((x, j) => { x.classList.toggle('on', j <= i); x.setAttribute('aria-checked', String(j === i)); });
       thanks.textContent = i >= 3 ? 'Thank you!' : 'Thanks, noted.';
+      track('rating_submitted', { rating: i + 1 });
       if (sent) return;
       sent = true;
       const a = getAuth();

@@ -40,6 +40,8 @@ window.PARASOCIALS_LIVE = {
       color: '#ff5fa2',
       tagline: 'Anchor · Actor · Your loudest cheerleader',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'हिन्दी' }],
+      // Story cards: languages offered and the name as written in each.
+      share: { langs: ['te', 'hi', 'en'], names: { te: 'శ్రీముఖి', hi: 'श्रीमुखी', en: 'Sreemukhi' } },
       starters: {
         te: ['బిగ్ బాస్ లో బెస్ట్ మెమరీ ఏంటి?', 'నాకు ఒక కాన్ఫిడెన్స్ టిప్ ఇవ్వు', 'షూటింగ్ లో ఫన్నీ మూమెంట్?'],
         en: ['What was Bigg Boss really like?', 'Give me one confidence tip', 'Funniest moment on set?'],
@@ -51,6 +53,7 @@ window.PARASOCIALS_LIVE = {
       color: '#7c5cff',
       tagline: 'Tech careers, real talk, no fluff',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }],
+      share: { langs: ['te', 'hi', 'en'], names: { te: 'స్వరూప్', hi: 'स्वरूप', en: 'Swaroop' } },
       starters: {
         te: ['ఫస్ట్ జాబ్ ఎలా తెచ్చుకోవాలి?', 'ఏ ప్రాజెక్ట్ చేస్తే బెటర్?', 'కోడింగ్ ఎక్కడ స్టార్ట్ చేయాలి?'],
         en: ['How do I land my first tech job?', 'Which project should I build?', 'Is AI coming for our jobs?'],
@@ -62,6 +65,7 @@ window.PARASOCIALS_LIVE = {
       color: '#ff8a3d',
       tagline: 'Actor · Filmmaker · Marathi at heart',
       languages: [{ code: 'mr', name: 'मराठी' }, { code: 'en', name: 'English' }],
+      share: { langs: ['mr', 'hi', 'en'], names: { mr: 'भाग्यश्री', hi: 'भाग्यश्री', en: 'Bhagyashree' } },
       starters: {
         mr: ['तुमचा पहिला शूटिंगचा दिवस कसा होता?', 'अभिनय कसा शिकायचा?', 'तुमचा आवडता मराठी चित्रपट?'],
         en: ['How did you get into acting?', 'Favourite role so far?', 'Tips for facing the camera?'],
