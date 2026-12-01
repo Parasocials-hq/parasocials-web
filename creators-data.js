@@ -35,23 +35,6 @@ window.PARASOCIALS_CREATORS = {
       "We can take it one thought at a time."
     ]
   },
-  "lord-ganesha": {
-    "name": "Lord Ganesha",
-    "category": "Guide & Guardian",
-    "photo": "creators/ganesha.jpg",
-    "bio": "Guide & Guardian",
-    "topics": [
-      "Reflection",
-      "New beginnings",
-      "Finding perspective"
-    ],
-    "lines": [
-      "Welcome. What would you like to talk about?",
-      "Take your time. There’s no rush.",
-      "Tell me a little more.",
-      "We can take it one thought at a time."
-    ]
-  },
   "bhagyashree-mote": {
     "name": "Bhagyashree Mote",
     "category": "Actress and Filmmaker",
