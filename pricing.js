@@ -59,11 +59,25 @@
   }
   paint();
 
+  // Signed in with talk time left: straight to the call, no extra button.
+  // Guarded so a call page that bounces back here can never loop.
+  function goToBooking(b, why, force) {
+    let recent = 0;
+    try { recent = Number(sessionStorage.getItem('ps_autogo') || 0); } catch (_) {}
+    if (!force && Date.now() - recent < 15000) return false;
+    try { sessionStorage.setItem('ps_autogo', String(Date.now())); } catch (_) {}
+    track('booking_auto_open', { reason: why, minutes_left: Math.floor(b.remaining_seconds / 60) });
+    busy = true; busyText = `Opening your call with ${first}…`; paint();
+    location.replace(`./call.html?id=${encodeURIComponent(id)}&booking=${b.id}`);
+    return true;
+  }
+
   async function showResume() {
     if (!getAuth()) { resume.hidden = true; return; }
     try {
       const b = await activeBooking();
       if (!b) { resume.hidden = true; return; }
+      if (goToBooking(b, 'page_open')) return;
       const mins = Math.max(1, Math.floor(b.remaining_seconds / 60));
       resume.href = `./call.html?id=${encodeURIComponent(id)}&booking=${b.id}`;
       resume.replaceChildren(el('span', {}, el('b', { text: `${mins} min` }), ' left with ', first), el('span', { class: 'go', text: 'Call now →' }));
@@ -100,6 +114,8 @@
     track('pay_button_click', { minutes: pkg.minutes, value: pkg.price, currency: 'INR', language: lang, signed_in: getAuth() ? 'yes' : 'no' });
     try {
       await signIn();
+      const booked = await activeBooking().catch(() => null);
+      if (booked && goToBooking(booked, 'after_sign_in', true)) return;
       busy = true; busyText = 'Opening payment…'; paint();
       toCall(await pay(pkg.minutes));
     } catch (e) {

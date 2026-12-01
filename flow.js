@@ -103,7 +103,7 @@
   async function activeBooking() {
     const list = await api('/my-bookings');
     return (list || []).filter(b => b.influencer_id === live.influencerId && b.remaining_seconds > 20)
-      .sort((a, b) => b.remaining_seconds - a.remaining_seconds)[0] || null;
+      .sort((a, b) => (!!b.started_at - !!a.started_at) || (new Date(a.expires_at) - new Date(b.expires_at)))[0] || null;
   }
 
   // ── sign-in sheet: Google, or phone number + OTP (Firebase) ─────────
