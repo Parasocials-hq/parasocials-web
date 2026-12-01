@@ -23,10 +23,10 @@ window.PARASOCIALS_LIVE = {
   packages: [
     { minutes: 1, price: 19, label: 'Quick hi' },
     { minutes: 3, price: 59, label: 'Catch up' },
-    { minutes: 5, price: 99, label: 'Real talk', badge: 'Most loved' },
-    { minutes: 10, price: 189, label: 'Deep dive' },
+    { minutes: 5, price: 99, label: 'Real talk' },
+    { minutes: 10, price: 189, label: 'Bestie mode', badge: 'Sweet spot', highlight: true },
     { minutes: 15, price: 279, label: 'Long chat' },
-    { minutes: 20, price: 379, label: 'Bestie mode', badge: 'Best value' },
+    { minutes: 20, price: 379, label: 'Deep dive' },
     { minutes: 30, price: 569, label: 'All in' },
   ],
   // 'link': pay on Razorpay's own page (Payment Link). 'checkout': the

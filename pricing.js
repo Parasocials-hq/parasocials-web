@@ -8,7 +8,7 @@
   const first = person.name.split(' ')[0];
   document.title = `Talk to ${first} · Parasocials`;
 
-  let pkg = LIVE.packages.find(p => p.badge === 'Most loved') || LIVE.packages[0];
+  let pkg = LIVE.packages.find(p => p.highlight) || LIVE.packages[0];
   let busy = false, busyText = 'Opening payment…';
   track('pricing_view', { signed_in: getAuth() ? 'yes' : 'no' });
 
@@ -25,11 +25,13 @@
 
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
   const cards = LIVE.packages.map(p => {
-    const b = el('button', { class: 'pack', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes, ₹${p.price}` },
-      p.badge ? el('span', { class: 'badge', text: p.badge }) : null,
+    // one row per plan, in time order; the highlighted plan (Bestie mode) wears a lime ring
+    const b = el('button', { class: p.highlight ? 'pack bestie' : 'pack', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes${p.label ? ', ' + p.label : ''}, ₹${p.price}` },
       el('span', { class: 'mins', 'aria-hidden': 'true', text: `${p.minutes} min` }),
+      el('span', { class: 'plan', 'aria-hidden': 'true' }, p.label ? el('span', { class: 'label', text: p.label }) : null),
       el('span', { class: 'price', text: `₹${p.price}`, 'aria-hidden': 'true' }),
-      p.label ? el('span', { class: 'label', text: p.label, 'aria-hidden': 'true' }) : null,
+      el('span', { class: 'tick', 'aria-hidden': 'true' }),
+      p.badge ? el('span', { class: 'badge', 'aria-hidden': 'true', text: p.badge }) : null,
     );
     b.addEventListener('click', () => { pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint(); track('package_selected', { minutes: p.minutes, value: p.price, currency: 'INR' }); });
     return b;

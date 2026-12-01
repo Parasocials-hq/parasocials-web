@@ -61,30 +61,50 @@ img { display: block; max-width: 100%; }
 .resume span { flex: 1; }
 .resume .go { background: var(--solid); color: var(--on-solid); padding: 8px 14px; border-radius: 999px; font-size: .9rem; }
 
-/* plans: compact grid, 3 on top then 2 + 2, everything on one screen */
-.pick-label { text-align: center; color: var(--muted); font-size: .9rem; margin: 16px 0 12px; }
-.packs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.pack { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 66px; padding: 12px 6px 10px; border-radius: 16px; color: var(--ivory); background: var(--ink-2); border: 1.5px solid var(--line); transition: background .15s, border-color .15s, transform .15s; }
-.pack:nth-child(n+4) { grid-column: span 3; }
-.pack:active { transform: scale(.97); }
-.pack[aria-checked="true"] { background: var(--solid); color: var(--on-solid); border-color: var(--solid); }
-.pack .mins { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-.pack .price { font-family: 'Bricolage', sans-serif; font-weight: 600; font-size: 1.3rem; line-height: 1.1; }
-.pack .label { margin-top: 5px; padding: 3px 9px; border-radius: 999px; background: var(--solid); color: var(--lime); font-size: .68rem; font-weight: 800; letter-spacing: .03em; white-space: nowrap; text-shadow: 0 0 10px #c9ed4266; }
-.pack[aria-checked="true"] .label { background: #c9ed421f; }
-.pack .badge { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--lime); color: var(--solid); padding: 2px 8px; border-radius: 999px; font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* plans: one row per plan in time order; the highlighted plan (Bestie mode) wears a lime ring */
+.pick-label { text-align: center; color: #4a5044; font-size: .9rem; margin: 14px 0 10px; }
+.packs { display: flex; flex-direction: column; gap: 8px; }
+.pack { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px 0 16px; border-radius: 16px; color: var(--ivory); background: var(--ink-2); border: 1.5px solid var(--line); text-align: left; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.pack:active { transform: scale(.98); }
+.pack .mins { flex: 0 0 62px; font-weight: 700; font-size: .95rem; }
+.pack .plan { flex: 1; min-width: 0; display: flex; }
+.pack .label { font-size: .9rem; color: #4a5044; white-space: nowrap; }
+.pack .price { font-family: 'Bricolage', sans-serif; font-weight: 600; font-size: 1.15rem; }
+.pack .tick { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 1.5px solid #171d1433; }
+.pack[aria-checked="true"] { border: 2px solid var(--solid); padding-left: 15.5px; padding-right: 13.5px; }
+.pack[aria-checked="true"] .tick { border: 0; background: var(--solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9ed42' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.pack.bestie { min-height: 60px; margin: 6px 0 4px; border: 2px solid var(--solid); padding-left: 15.5px; padding-right: 13.5px; box-shadow: 0 0 0 4px var(--lime), 0 10px 24px -12px #171d1466; }
+.pack.bestie .label { padding: 4px 10px; border-radius: 999px; background: var(--solid); color: var(--lime); font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 0 10px #c9ed4299; }
+.pack.bestie .price { font-weight: 800; font-size: 1.25rem; }
+.pack .badge { position: absolute; top: -10px; right: 14px; white-space: nowrap; background: var(--lime); color: var(--solid); padding: 2px 8px; border-radius: 999px; font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 
-/* short phones (iPhone SE and smaller): keep every plan above the button */
-@media (max-height: 660px) {
+/* most phones in a browser (viewport under ~800px tall): tighten so every plan sits above the button */
+@media (max-height: 800px) {
+  .avatar { width: 76px; margin: 4px auto 8px; }
+  .title { font-size: 1.7rem; }
+  .pick-label { margin: 10px 0 8px; }
+  .packs { gap: 7px; }
+  .pack { min-height: 46px; }
+  .pack.bestie { min-height: 54px; }
+}
+/* short phones (iPhone SE and smaller) */
+@media (max-height: 680px) {
   .topbar { height: 40px; }
-  .avatar { width: 64px; margin: 2px auto 6px; }
-  .title { font-size: 1.5rem; }
-  .pick-label { margin: 8px 0 10px; }
-  .packs { gap: 8px 8px; row-gap: 12px; }
-  .pack { min-height: 54px; padding: 9px 4px 7px; }
-  .pack .price { font-size: 1.15rem; }
-  .pack .label { margin-top: 3px; padding: 2px 7px; }
+  .avatar { width: 56px; margin: 2px auto 6px; }
+  .title { font-size: 1.45rem; }
+  .pick-label { margin: 6px 0 8px; font-size: .85rem; }
+  .packs { gap: 6px; }
+  .pack { min-height: 40px; }
+  .pack.bestie { min-height: 48px; margin: 5px 0 3px; }
+  .pack .price { font-size: 1.05rem; }
+  .pack.bestie .price { font-size: 1.15rem; }
   .cta { min-height: 52px; }
+}
+/* very narrow phones */
+@media (max-width: 340px) {
+  .pack { gap: 8px; padding-left: 12px; padding-right: 10px; }
+  .pack .mins { flex-basis: 52px; font-size: .88rem; }
+  .pack.bestie .label { font-size: .68rem; padding: 3px 8px; }
 }
 
 /* sticky call-to-action */
@@ -248,4 +268,10 @@ body.in-call { background: #171D14; color: #F5F2E8; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
+}
+
+/* tiny screens (old iPhone SE, 568px tall): drop the avatar so the last plan clears the button */
+@media (max-height: 600px) {
+  .avatar { display: none; }
+  .title { margin-top: 4px; }
 }
