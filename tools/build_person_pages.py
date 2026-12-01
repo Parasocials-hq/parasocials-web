@@ -29,7 +29,6 @@ PAGES = {
 
 # Photos used under a licence that asks for credit, shown under the call button.
 PHOTO_CREDITS = {
-    "orry": 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Orhan_Awatramani_grace_the_premiere_of_Kill.jpg" rel="noopener">Bollywood Hungama</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>',
 }
 
 
