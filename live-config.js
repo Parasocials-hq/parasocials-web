@@ -60,7 +60,7 @@ window.PARASOCIALS_LIVE = {
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }],
       share: { langs: ['te', 'hi', 'en'], names: { te: 'స్వరూప్', hi: 'स्वरूप', en: 'Swaroop' } },
       starters: {
-        te: ['ఫస్ట్ జాబ్ ఎలా తెచ్చుకోవాలి?', 'ఏ ప్రాజెక్ట్ చేస్తే బెటర్?', 'కోడింగ్ ఎక్కడ స్టార్ట్ చేయాలి?'],
+        te: ['అన్నా, DSA చేయాలా leka development?', 'Resume లో ఏ projects పెట్టాలి?', 'Backlogs ఉన్నా job వస్తుందా?'],
         en: ['How do I land my first tech job?', 'Which project should I build?', 'Is AI coming for our jobs?'],
       },
     },
