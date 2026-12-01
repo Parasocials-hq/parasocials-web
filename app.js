@@ -63,7 +63,7 @@
     start.href = `./checkout.html?id=${id}`;
     // Only creators set up in live-config take calls; the rest say so here
     // instead of leading to a dead end.
-    const LIVE_IDS = ['sreemukhi', 'swaroop', 'bhagyashree-mote', 'bhagyashree'];
+    const LIVE_IDS = ['sreemukhi', 'swaroop', 'bhagyashree-mote', 'bhagyashree', 'orry'];
     if (!LIVE_IDS.includes(id)) start.addEventListener('click', e => {
       e.preventDefault();
       track('coming_soon_click', { creator_id: id });

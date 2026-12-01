@@ -24,6 +24,12 @@ PAGES = {
     "sreemukhi": ("sreemukhi", "Talk to the AI voice of Sreemukhi in Telugu, Hindi or English. Made with her permission."),
     "swaroop": ("swaroop", "Talk to the AI voice of Swaroop in Telugu, Hindi or English. Made with his permission."),
     "bhagyashree-mote": ("bhagyashree-mote", "Talk to the AI voice of Bhagyashree Mote in Marathi, Hindi or English. Made with her permission."),
+    "orry": ("orry", "Talk to the AI voice of Orry in Hindi or English. Made with his permission."),
+}
+
+# Photos used under a licence that asks for credit, shown under the call button.
+PHOTO_CREDITS = {
+    "orry": 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Orhan_Awatramani_grace_the_premiere_of_Kill.jpg" rel="noopener">Bollywood Hungama</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>',
 }
 
 
@@ -87,6 +93,10 @@ def main() -> None:
         s = s.replace("<h1 data-person-name>Nirupam Paritala</h1>", f"<h1 data-person-name>{e(name)}</h1>")
         s = s.replace("data-person-bio>Actor &amp; Producer</p>", f"data-person-bio>{e(bio)}</p>")
         s = s.replace('href="/checkout.html?id=nirupam-paritala"', f'href="/checkout.html?id={pid}"')
+        if slug in PHOTO_CREDITS:
+            fp = '<p class="fine-print">An AI version of the creator, not a live call.<br></p>'
+            assert fp in s, slug
+            s = s.replace(fp, fp[:-4] + PHOTO_CREDITS[slug] + "</p>")
         assert "nirupam" not in s.lower(), slug
         open(os.path.join(ROOT, f"{slug}.html"), "w", encoding="utf-8", newline="\n").write(s)
         print("wrote", f"{slug}.html", f"assets/og/{slug}.jpg")

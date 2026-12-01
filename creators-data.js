@@ -69,6 +69,23 @@ window.PARASOCIALS_CREATORS = {
       "We can take it one thought at a time."
     ]
   },
+  "orry": {
+    "name": "Orry",
+    "category": "Socialite and Liver",
+    "photo": "creators/orry.jpg",
+    "bio": "Socialite and Liver",
+    "topics": [
+      "Parties",
+      "Fashion",
+      "Drama"
+    ],
+    "lines": [
+      "Welcome. What would you like to talk about?",
+      "Take your time. There’s no rush.",
+      "Tell me a little more.",
+      "We can take it one thought at a time."
+    ]
+  },
   "sreemukhi": {
     "name": "Sreemukhi",
     "category": "Creator and Influencer",
