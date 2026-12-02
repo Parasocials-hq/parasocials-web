@@ -3,7 +3,7 @@
   const params = new URLSearchParams(location.search);
   const people = window.PARASOCIALS_CREATORS;
   const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
-  const wanted = params.get('id') || ({ bhagyashree: 'bhagyashree-mote' })[slug] || slug;
+  const wanted = params.get('id') || ({ bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' })[slug] || slug;
   const id = Object.hasOwn(people, wanted) ? wanted : Object.keys(people)[0];
   const navigate = url => { const target = new URL(url, location.href); target.searchParams.set('theme', document.documentElement.dataset.themePreference || 'auto'); location.href = target.href; };
 

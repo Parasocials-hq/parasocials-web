@@ -3,7 +3,7 @@
   const people = window.PARASOCIALS_CREATORS;
   const params = new URLSearchParams(location.search);
   const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
-  const aliases = { bhagyashree: 'bhagyashree-mote' };
+  const aliases = { bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' };
   const wanted = params.get('id') || aliases[slug] || slug;
   const id = Object.hasOwn(people, wanted) ? wanted : Object.keys(people)[0];
   const person = people[id];
@@ -63,7 +63,7 @@
     start.href = `./checkout.html?id=${id}`;
     // Only creators set up in live-config take calls; the rest say so here
     // instead of leading to a dead end.
-    const LIVE_IDS = ['sreemukhi', 'swaroop', 'bhagyashree-mote', 'bhagyashree'];
+    const LIVE_IDS = ['sreemukhi', 'swaroop', 'bhagyashree-mote', 'bhagyashree', 'brahmanandam', 'vaishnavi-chaitanya', 'vaishnavi', 'hebah-patel', 'hebah'];
     if (!LIVE_IDS.includes(id)) start.addEventListener('click', e => {
       e.preventDefault();
       track('coming_soon_click', { creator_id: id });

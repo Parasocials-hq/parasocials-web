@@ -19,7 +19,7 @@
   const params = new URLSearchParams(location.search);
   const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
   const PAGES = { '': 'home', index: 'home', explore: 'explore', creators: 'creators', checkout: 'pricing', call: 'call', feedback: 'feedback', person: 'creator' };
-  const ALIAS = { bhagyashree: 'bhagyashree-mote' };
+  const ALIAS = { bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' };
   const pageType = PAGES.hasOwnProperty(slug) ? PAGES[slug] : 'creator';   // /sreemukhi, /swaroop … are creator pages
   const creatorFromUrl = params.get('id') || (pageType === 'creator' && slug !== 'person' ? ALIAS[slug] || slug : null);
 

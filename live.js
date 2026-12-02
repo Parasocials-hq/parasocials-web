@@ -9,7 +9,7 @@
   if (!LIVE) return;
   const params = new URLSearchParams(location.search);
   const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
-  const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote' })[slug] || slug;
+  const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' })[slug] || slug;
   const live = LIVE.creators[id];
   const page = document.body.dataset.page;
   if (!live || !people[id]) return;

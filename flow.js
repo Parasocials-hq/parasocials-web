@@ -7,7 +7,7 @@
   const people = window.PARASOCIALS_CREATORS || {};
   const params = new URLSearchParams(location.search);
   const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
-  const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote' })[slug] || slug;
+  const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' })[slug] || slug;
   const live = LIVE && LIVE.creators[id];
   const person = people[id];
 
