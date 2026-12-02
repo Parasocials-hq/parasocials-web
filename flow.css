@@ -275,3 +275,8 @@ body.in-call { background: #171D14; color: #F5F2E8; }
   .avatar { display: none; }
   .title { margin-top: 4px; }
 }
+
+/* A note from the creator after the call (relationship-memory personas). */
+.keepsake { margin: 0 0 20px; padding: 16px 18px; border-radius: 18px; background: #fff; border: 1px solid rgba(23,29,20,.12); text-align: left; }
+.keepsake-from { display: block; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: rgba(23,29,20,.6); margin-bottom: 6px; }
+.keepsake-line { margin: 0; font-size: 1.05rem; line-height: 1.45; color: #171D14; }

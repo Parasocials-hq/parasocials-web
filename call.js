@@ -15,6 +15,15 @@
   // if they speak another one.
   const language = live.languages[0].code;
 
+  // ?v=1 / ?v=2 picks a persona version for testing (kept for this tab);
+  // without it the server decides.
+  let variant = null;
+  try {
+    const q = new URLSearchParams(location.search).get('v');
+    if (q === '1' || q === '2') sessionStorage.setItem(`ps_variant:${id}`, `v${q}`);
+    variant = sessionStorage.getItem(`ps_variant:${id}`);
+  } catch (_) { /* storage blocked: server default */ }
+
   // ── layout ──────────────────────────────────────────────────────────
   const timeEl = el('b', { text: '--:--' });
   const timer = el('span', { class: 'timer', hidden: true }, icon('clock'), timeEl, el('small', { text: 'left' }));
@@ -296,7 +305,9 @@
     setTimeout(() => { if (!connected && !ended) endCause = 'connect_timeout'; if (!connected && !ended) finish('The call couldn’t connect. Check your internet and try again.'); }, 20000);
     ws.binaryType = 'arraybuffer';
     const silence = new Int16Array(320).buffer;
-    ws.onopen = () => ws.send(JSON.stringify({ token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: true }));
+    const init = { token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: true };
+    if (variant) init.variant = variant;
+    ws.onopen = () => ws.send(JSON.stringify(init));
 
     worklet.port.onmessage = ({ data }) => {
       if (!connected || ended || !ws || ws.readyState !== 1) return;
@@ -436,6 +447,30 @@
     page.append(head);
 
     page.append(el('section', { class: 'again-block' }, again));
+
+    // A note from the creator about this call, written a few seconds after
+    // it ends (personas with relationship memory only; others 404).
+    if (!error && talked && live.keepsake) {
+      const note = el('section', { class: 'keepsake', hidden: true });
+      head.after(note);
+      const since = Date.now();
+      const poll = async (tries) => {
+        try {
+          const r = await api(`/relationship/keepsake?influencer_id=${encodeURIComponent(live.influencerId)}`);
+          const at = r && r.at ? Date.parse(r.at) : 0;
+          const k = (r && r.keepsake) || {};
+          const line = k[language] || k.en || Object.values(k)[0];
+          if (line && at >= since - 120000) {
+            note.append(el('span', { class: 'keepsake-from', text: `A note from ${first}` }), el('p', { class: 'keepsake-line', text: line }));
+            note.hidden = false;
+            track('keepsake_shown');
+            return;
+          }
+        } catch (_) { /* not written yet */ }
+        if (tries > 0) setTimeout(() => poll(tries - 1), 4000);
+      };
+      setTimeout(() => poll(8), 5000);
+    }
 
     if (!error && talked) {
       if (window.PSShare) page.append(window.PSShare.section());
