@@ -24,7 +24,6 @@ PAGES = {
     "sreemukhi": ("sreemukhi", "Talk to the AI voice of Sreemukhi in Telugu, Hindi or English. Made with her permission."),
     "swaroop": ("swaroop", "Talk to the AI voice of Swaroop in Telugu, Hindi or English. Made with his permission."),
     "bhagyashree-mote": ("bhagyashree-mote", "Talk to the AI voice of Bhagyashree Mote in Marathi, Hindi or English. Made with her permission."),
-    "orry": ("orry", "Talk to the AI voice of Orry in Hindi or English. Made with his permission."),
 }
 
 # Photos used under a licence that asks for credit, shown under the call button.

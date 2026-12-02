@@ -15,10 +15,13 @@
     {
       "source": "/bhagyashree",
       "destination": "/bhagyashree-mote.html"
-    },
+    }
+  ],
+  "redirects": [
     {
       "source": "/orry",
-      "destination": "/orry.html"
+      "destination": "https://demos.parasocials.co/orry/",
+      "permanent": false
     }
   ]
 }

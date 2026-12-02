@@ -64,17 +64,6 @@ window.PARASOCIALS_LIVE = {
         en: ['How do I land my first tech job?', 'Which project should I build?', 'Is AI coming for our jobs?'],
       },
     },
-    'orry': {
-      influencerId: 'orry',
-      color: '#e8483b',
-      tagline: 'Socialite · Professional liver · Zero filter',
-      languages: [{ code: 'hi', name: 'हिन्दी' }, { code: 'en', name: 'English' }],
-      share: { langs: ['hi', 'en'], names: { hi: 'ओरी', en: 'Orry' } },
-      starters: {
-        hi: ['मेरा ब्रेकअप हो गया', 'आज पार्टी में क्या पहनूँ?', 'तुम असल में करते क्या हो?'],
-        en: ['Rate my outfit plan', 'He texted me after three months', 'What do you actually do?'],
-      },
-    },
     'bhagyashree-mote': {
       influencerId: 'bhagyashree_mote',
       shareSlug: 'bhagyashree',
