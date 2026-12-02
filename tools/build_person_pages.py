@@ -31,7 +31,6 @@ PAGES = {
 
 # Photos used under a licence that asks for credit, shown under the call button.
 PHOTO_CREDITS = {
-    "brahmanandam": 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Brahmanandam_at_ANR_Awards.png" rel="noopener">Bollywood Hungama</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>',
     "vaishnavi-chaitanya": 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Vaishnavi_Chaitanya_2023.jpg" rel="noopener">OHRA Filminfo</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>',
 }
 

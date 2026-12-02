@@ -89,7 +89,7 @@ window.PARASOCIALS_CREATORS = {
   "brahmanandam": {
     "name": "Brahmanandam",
     "category": "Actor and Comedy Legend",
-    "photo": "creators/brahmanandam.jpg",
+    "photo": "creators/brahmanandam-2.jpg",
     "bio": "Actor and Comedy Legend",
     "topics": [
       "Comedy",
