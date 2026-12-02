@@ -24,10 +24,15 @@ PAGES = {
     "sreemukhi": ("sreemukhi", "Talk to the AI voice of Sreemukhi in Telugu, Hindi or English. Made with her permission."),
     "swaroop": ("swaroop", "Talk to the AI voice of Swaroop in Telugu, Hindi or English. Made with his permission."),
     "bhagyashree-mote": ("bhagyashree-mote", "Talk to the AI voice of Bhagyashree Mote in Marathi, Hindi or English. Made with her permission."),
+    "brahmanandam": ("brahmanandam", "Talk to the AI voice of Brahmanandam in Telugu, English or Hindi. Made with his permission."),
+    "vaishnavi-chaitanya": ("vaishnavi-chaitanya", "Talk to the AI voice of Vaishnavi Chaitanya in Telugu, English or Hindi. Made with her permission."),
+    "hebah-patel": ("hebah-patel", "Talk to the AI voice of Hebah Patel in English, Hindi or Telugu. Made with her permission."),
 }
 
 # Photos used under a licence that asks for credit, shown under the call button.
 PHOTO_CREDITS = {
+    "brahmanandam": 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Brahmanandam_at_ANR_Awards.png" rel="noopener">Bollywood Hungama</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>',
+    "vaishnavi-chaitanya": 'Photo: <a href="https://commons.wikimedia.org/wiki/File:Vaishnavi_Chaitanya_2023.jpg" rel="noopener">OHRA Filminfo</a>, <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>',
 }
 
 

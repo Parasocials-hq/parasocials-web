@@ -15,6 +15,26 @@
     {
       "source": "/bhagyashree",
       "destination": "/bhagyashree-mote.html"
+    },
+    {
+      "source": "/brahmanandam",
+      "destination": "/brahmanandam.html"
+    },
+    {
+      "source": "/vaishnavi-chaitanya",
+      "destination": "/vaishnavi-chaitanya.html"
+    },
+    {
+      "source": "/vaishnavi",
+      "destination": "/vaishnavi-chaitanya.html"
+    },
+    {
+      "source": "/hebah-patel",
+      "destination": "/hebah-patel.html"
+    },
+    {
+      "source": "/hebah",
+      "destination": "/hebah-patel.html"
     }
   ],
   "redirects": [

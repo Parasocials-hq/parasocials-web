@@ -85,5 +85,56 @@ window.PARASOCIALS_CREATORS = {
       "Tell me a little more.",
       "We can take it one thought at a time."
     ]
+  },
+  "brahmanandam": {
+    "name": "Brahmanandam",
+    "category": "Actor and Comedy Legend",
+    "photo": "creators/brahmanandam.jpg",
+    "bio": "Actor and Comedy Legend",
+    "topics": [
+      "Comedy",
+      "Cinema",
+      "Life lessons"
+    ],
+    "lines": [
+      "Welcome. What would you like to talk about?",
+      "Take your time. There’s no rush.",
+      "Tell me a little more.",
+      "We can take it one thought at a time."
+    ]
+  },
+  "vaishnavi-chaitanya": {
+    "name": "Vaishnavi Chaitanya",
+    "category": "Actress and Creator",
+    "photo": "creators/vaishnavi-chaitanya.jpg",
+    "bio": "Actress and Creator",
+    "topics": [
+      "Movies",
+      "Dance",
+      "The journey"
+    ],
+    "lines": [
+      "Welcome. What would you like to talk about?",
+      "Take your time. There’s no rush.",
+      "Tell me a little more.",
+      "We can take it one thought at a time."
+    ]
+  },
+  "hebah-patel": {
+    "name": "Hebah Patel",
+    "category": "Actress",
+    "photo": "creators/hebah-patel.jpg",
+    "bio": "Actress",
+    "topics": [
+      "Movies",
+      "Fitness",
+      "Bombay life"
+    ],
+    "lines": [
+      "Welcome. What would you like to talk about?",
+      "Take your time. There’s no rush.",
+      "Tell me a little more.",
+      "We can take it one thought at a time."
+    ]
   }
 };
