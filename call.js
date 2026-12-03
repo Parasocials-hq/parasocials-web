@@ -439,9 +439,13 @@
     if (error) head.append(el('p', { class: 'err-card', text: error }));
     page.append(head);
 
-    // Order after a call: rating, then talk again, then sharing.
-    if (!error && talked) page.append(rating());
+    // Order after a call: rating and a feedback box, then talk again, then
+    // sharing. A call that failed or never got going still gets the box
+    // (no stars), after "Talk again": that is when we most want to hear.
+    const rated = !error && talked;
+    if (rated) page.append(feedback(true));
     page.append(el('section', { class: 'again-block' }, again));
+    if (!rated) page.append(feedback(false));
 
     // A note from the creator about this call, written a few seconds after
     // it ends (personas with relationship memory only; others 404).
@@ -472,20 +476,58 @@
     window.scrollTo(0, 0);
   }
 
-  function rating() {
-    const thanks = el('span', { class: 'thanks', 'aria-live': 'polite' });
-    let sent = false;
-    const stars = [1, 2, 3, 4, 5].map(n => el('button', { class: 'star', type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': `${n} star${n > 1 ? 's' : ''}`, text: '★' }));
-    stars.forEach((s, i) => s.addEventListener('click', async () => {
-      stars.forEach((x, j) => { x.classList.toggle('on', j <= i); x.setAttribute('aria-checked', String(j === i)); });
-      thanks.textContent = i >= 3 ? 'Thank you!' : 'Thanks, noted.';
-      track('rating_submitted', { rating: i + 1 });
-      if (sent) return;
-      sent = true;
+  // Stars and written feedback for this call share one row: the first
+  // submit creates it, later star changes and the note update it.
+  function feedback(withStars) {
+    let rating = null;
+    let feedbackId = null;
+    let chain = Promise.resolve();
+    const send = extra => (chain = chain.then(async () => {
       const a = getAuth();
-      try { await api('/feedback', { method: 'POST', auth: false, body: { user_id: (a && a.userId) || 0, influencer_id: live.influencerId, rating: i + 1 } }); } catch (_) { sent = false; }
+      const r = await api('/feedback', { method: 'POST', auth: false, body: Object.assign({
+        user_id: (a && a.userId) || 0, influencer_id: live.influencerId,
+        feedback_id: feedbackId || undefined,
+      }, extra) });
+      if (r && r.feedback_id) feedbackId = r.feedback_id;
+      return r;
     }));
-    return el('section', { class: 'rate' },
-      el('span', { class: 'stars', role: 'radiogroup', 'aria-label': 'Rate your call' }, stars), thanks);
+
+    const section = el('section', { class: 'rate' });
+    if (withStars) {
+      const thanks = el('span', { class: 'thanks', 'aria-live': 'polite' });
+      const stars = [1, 2, 3, 4, 5].map(n => el('button', { class: 'star', type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': `${n} star${n > 1 ? 's' : ''}`, text: '★' }));
+      stars.forEach((s, i) => s.addEventListener('click', () => {
+        stars.forEach((x, j) => { x.classList.toggle('on', j <= i); x.setAttribute('aria-checked', String(j === i)); });
+        thanks.textContent = i >= 3 ? 'Thank you!' : 'Thanks, noted.';
+        if (rating === i + 1) return;
+        rating = i + 1;
+        track('rating_submitted', { rating });
+        send({ rating }).catch(() => {});
+      }));
+      section.append(el('span', { class: 'stars', role: 'radiogroup', 'aria-label': 'Rate your call' }, stars), thanks);
+    }
+
+    const box = el('textarea', { class: 'fb-text', rows: '1', maxlength: '2000', 'aria-label': 'Your feedback',
+      placeholder: withStars ? 'Anything we should know? Tell us…' : 'Tell us what happened, or anything at all…' });
+    const go = el('button', { class: 'fb-send', type: 'button', disabled: true, text: 'Send' });
+    const note = el('p', { class: 'fb-note', 'aria-live': 'polite' });
+    const grow = () => { box.style.height = 'auto'; box.style.height = `${Math.min(box.scrollHeight, 160)}px`; };
+    box.addEventListener('input', () => { go.disabled = !box.value.trim(); note.textContent = ''; grow(); });
+    go.addEventListener('click', async () => {
+      const comment = box.value.trim();
+      if (!comment) return;
+      go.disabled = true; box.disabled = true; go.textContent = 'Sending…';
+      try {
+        await send(rating ? { rating, comment } : { comment });
+        track('feedback_submitted', { chars: comment.length, has_rating: rating ? 'yes' : 'no' });
+        card.replaceChildren(el('p', { class: 'fb-done', text: 'Got it, thank you. We read every note.' }));
+      } catch (_) {
+        go.disabled = false; box.disabled = false; go.textContent = 'Send';
+        note.textContent = 'Couldn’t send that. Please try again.';
+      }
+    });
+    const card = el('div', { class: 'fb' }, el('div', { class: 'fb-row' }, box, go), note);
+    section.append(card);
+    return section;
   }
 })();
