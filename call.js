@@ -15,12 +15,12 @@
   // if they speak another one.
   const language = live.languages[0].code;
 
-  // ?v=1 / ?v=2 picks a persona version for testing (kept for this tab);
+  // ?v=1 / ?v=2 / ?v=3 picks a persona version for testing (kept for this tab);
   // without it the server decides.
   let variant = null;
   try {
     const q = new URLSearchParams(location.search).get('v');
-    if (q === '1' || q === '2') sessionStorage.setItem(`ps_variant:${id}`, `v${q}`);
+    if (q === '1' || q === '2' || q === '3') sessionStorage.setItem(`ps_variant:${id}`, `v${q}`);
     variant = sessionStorage.getItem(`ps_variant:${id}`);
   } catch (_) { /* storage blocked: server default */ }
 
