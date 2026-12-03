@@ -15,14 +15,8 @@
   // if they speak another one.
   const language = live.languages[0].code;
 
-  // ?v=1 / ?v=2 / ?v=3 picks a persona version for testing (kept for this tab);
-  // without it the server decides.
-  let variant = null;
-  try {
-    const q = new URLSearchParams(location.search).get('v');
-    if (q === '1' || q === '2' || q === '3') sessionStorage.setItem(`ps_variant:${id}`, `v${q}`);
-    variant = sessionStorage.getItem(`ps_variant:${id}`);
-  } catch (_) { /* storage blocked: server default */ }
+  // Persona-version test links (?v=) are retired; clear any stored choice.
+  try { sessionStorage.removeItem(`ps_variant:${id}`); } catch (_) { /* storage blocked */ }
 
   // ── layout ──────────────────────────────────────────────────────────
   const timeEl = el('b', { text: '--:--' });
@@ -306,7 +300,6 @@
     ws.binaryType = 'arraybuffer';
     const silence = new Int16Array(320).buffer;
     const init = { token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: true };
-    if (variant) init.variant = variant;
     ws.onopen = () => ws.send(JSON.stringify(init));
 
     worklet.port.onmessage = ({ data }) => {
@@ -446,6 +439,8 @@
     if (error) head.append(el('p', { class: 'err-card', text: error }));
     page.append(head);
 
+    // Order after a call: rating, then talk again, then sharing.
+    if (!error && talked) page.append(rating());
     page.append(el('section', { class: 'again-block' }, again));
 
     // A note from the creator about this call, written a few seconds after
@@ -472,10 +467,7 @@
       setTimeout(() => poll(8), 5000);
     }
 
-    if (!error && talked) {
-      if (window.PSShare) page.append(window.PSShare.section());
-      page.append(rating());
-    }
+    if (!error && talked && window.PSShare) page.append(window.PSShare.section());
     callView.replaceWith(page);
     window.scrollTo(0, 0);
   }

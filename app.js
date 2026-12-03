@@ -4,11 +4,6 @@
   const params = new URLSearchParams(location.search);
   const slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/, ''));
   const aliases = { bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' };
-  // /<creator>?v=1|2|3 picks a persona version for testing; call.js sends it.
-  try {
-    const v = params.get('v');
-    if ((v === '1' || v === '2' || v === '3') && slug) sessionStorage.setItem(`ps_variant:${aliases[slug] || slug}`, `v${v}`);
-  } catch (_) { /* storage blocked */ }
   const wanted = params.get('id') || aliases[slug] || slug;
   const id = Object.hasOwn(people, wanted) ? wanted : Object.keys(people)[0];
   const person = people[id];
