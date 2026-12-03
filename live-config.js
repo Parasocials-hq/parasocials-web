@@ -42,6 +42,7 @@ window.PARASOCIALS_LIVE = {
   creators: {
     'sreemukhi': {
       influencerId: 'sreemukhi',
+      keepsake: true,  // after-call note from relationship memory
       color: '#ff5fa2',
       tagline: 'Anchor · Actor · Your loudest cheerleader',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'हिन्दी' }],
@@ -67,6 +68,7 @@ window.PARASOCIALS_LIVE = {
     },
     'brahmanandam': {
       influencerId: 'brahmanandam',
+      keepsake: true,  // after-call note from relationship memory
       color: '#f2b705',
       tagline: 'Comedy legend · Padma Shri · Meme king',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'हिन्दी' }],
@@ -79,6 +81,7 @@ window.PARASOCIALS_LIVE = {
     },
     'vaishnavi-chaitanya': {
       influencerId: 'vaishnavi_chaitanya',
+      keepsake: true,  // after-call note from relationship memory
       shareSlug: 'vaishnavi',
       color: '#e8507a',
       tagline: 'From YouTube to Baby · Hyderabad girl',
@@ -92,6 +95,7 @@ window.PARASOCIALS_LIVE = {
     },
     'hebah-patel': {
       influencerId: 'hebah_patel',
+      keepsake: true,  // after-call note from relationship memory
       shareSlug: 'hebah',
       color: '#3fb6a8',
       tagline: 'Kumari forever · Bombay girl · Gym rat',
