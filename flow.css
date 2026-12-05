@@ -296,3 +296,25 @@ body.in-call { background: #171D14; color: #F5F2E8; }
 .fb-note:empty { display: none; }
 .fb-done { margin: 0; padding: 10px 0; color: var(--ivory); font-size: .92rem; font-weight: 600; }
 .after .again-block + .rate { margin: 0 0 18px; }
+
+/* after-call scorecard (scorecard.js) */
+.sc { margin: 0 0 20px; padding: 18px; border-radius: 20px; background: #14102b; color: #fff; text-align: left; }
+.sc-kicker { display: block; font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-bottom: 12px; }
+.sc-top { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+.sc-ring { --p: 0; --c: #7c5cff; flex: none; width: 96px; height: 96px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  background: radial-gradient(closest-side, #14102b 78%, transparent 80% 100%), conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.12) 0); }
+.sc-ring b { font-size: 2rem; line-height: 1; } .sc-ring small { color: rgba(255,255,255,.6); font-size: .72rem; }
+.sc-level { margin: 0 0 4px; font-weight: 800; font-size: 1.2rem; } .sc-line { margin: 0; font-style: italic; color: rgba(255,255,255,.85); line-height: 1.4; }
+.sc-bars { display: grid; gap: 10px; margin: 6px 0 14px; }
+.sc-bar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .9rem; }
+.sc-bar-track { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; order: 3; }
+.sc-bar-track i { display: block; height: 100%; border-radius: 8px; }
+.sc-bar small { grid-column: 1 / -1; order: 4; color: rgba(255,255,255,.6); font-size: .78rem; }
+.sc-list h3 { margin: 12px 0 6px; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: rgba(255,255,255,.65); }
+.sc-list ul { margin: 0; padding-left: 18px; line-height: 1.45; } .sc-list li { margin: 3px 0; }
+.sc-list.fix li::marker { color: #f5a623; } .sc-list.good li::marker { color: #1fb86a; }
+.sc-actions { margin-top: 16px; display: grid; gap: 8px; }
+.sc-share { width: 100%; padding: 14px; border: 0; border-radius: 14px; background: #c6ff3d; color: #171D14; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.sc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sc-row button { padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; font-weight: 600; font-size: .85rem; cursor: pointer; }
+.sc-wait { display: flex; gap: 10px; align-items: center; margin: 0 0 16px; color: rgba(23,29,20,.65); font-size: .9rem; }

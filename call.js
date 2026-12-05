@@ -471,6 +471,9 @@
       setTimeout(() => poll(8), 5000);
     }
 
+    // Test-me scorecard (Swaroop, 3+ minute calls): appears right under the header once scored.
+    if (!error && talked && live.scorecard && window.PSScore) window.PSScore.mount(head, Date.now());
+
     if (!error && talked && window.PSShare) page.append(window.PSShare.section());
     callView.replaceWith(page);
     window.scrollTo(0, 0);
