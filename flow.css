@@ -318,3 +318,21 @@ body.in-call { background: #171D14; color: #F5F2E8; }
 .sc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .sc-row button { padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; font-weight: 600; font-size: .85rem; cursor: pointer; }
 .sc-wait { display: flex; gap: 10px; align-items: center; margin: 0 0 16px; color: rgba(23,29,20,.65); font-size: .9rem; }
+
+/* full-screen scorecard: share preview first, then detail (scorecard.js) */
+html.scx-open, html.scx-open body { overflow: hidden; }
+.scx { position: fixed; inset: 0; z-index: 1000; background: #120d26; color: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.scx-view { position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; padding: 16px 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+.scx-close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 22px; border: 0; background: #ffffff1f; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.scx-imgwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.scx-img { display: block; width: 100%; max-height: calc(100svh - 230px); object-fit: contain; border-radius: 18px; background: #1c1540; aspect-ratio: 4 / 5; }
+.scx-actions { display: grid; gap: 8px; }
+.scx-primary { width: 100%; height: 56px; border: 0; border-radius: 16px; background: #c9ed42; color: #171d14; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+.scx-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scx-row button { height: 44px; border-radius: 12px; border: 1px solid #ffffff40; background: transparent; color: #fff; font-weight: 600; font-size: .88rem; cursor: pointer; }
+.scx-secondary { width: 100%; height: 50px; border-radius: 16px; border: 1.5px solid #ffffff66; background: transparent; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.scx-bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.scx-bar .scx-close { position: static; }
+.scx-back { height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: #ffffff1f; color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; }
+.scx-detail .sc { margin: 0; background: transparent; padding: 0; }
+.scx-challenge { margin: 18px 0 4px; font-weight: 800; font-size: 1.15rem; line-height: 1.3; color: #c9ed42; }

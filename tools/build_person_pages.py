@@ -22,7 +22,7 @@ INK, IVORY, LIME = (23, 29, 20), (245, 242, 232), (201, 237, 66)
 PAGES = {
     # slug: (data id, preview description)
     "sreemukhi": ("sreemukhi", "Talk to the AI voice of Sreemukhi in Telugu, Hindi or English. Made with her permission."),
-    "swaroop": ("swaroop", "Talk to the AI voice of Swaroop in Telugu, Hindi or English. Made with his permission."),
+    # swaroop.html is hand-built (scorecard landing, 2026-12-05): not generated here.
     "bhagyashree-mote": ("bhagyashree-mote", "Talk to the AI voice of Bhagyashree Mote in Marathi, Hindi or English. Made with her permission."),
     "brahmanandam": ("brahmanandam", "Talk to the AI voice of Brahmanandam in Telugu, English or Hindi. Made with his permission."),
     "vaishnavi-chaitanya": ("vaishnavi-chaitanya", "Talk to the AI voice of Vaishnavi Chaitanya in Telugu, English or Hindi. Made with her permission."),

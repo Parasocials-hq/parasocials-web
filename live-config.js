@@ -57,7 +57,13 @@ window.PARASOCIALS_LIVE = {
     'swaroop': {
       influencerId: 'swaroop_bevara',
       keepsake: true,  // after-call note from relationship memory (Swaroop v2)
-      scorecard: true,  // 3+ minute calls open as a mock round and end with a shareable scorecard
+      scorecard: true,  // 3 and 5 minute calls open as a mock round and end with a shareable scorecard
+      packageOverrides: {
+        3: { label: 'Know your score', highlight: true },
+        5: { label: 'Know your score', highlight: true },
+        10: { highlight: false, badge: null },
+      },
+      defaultMinutes: 3,
       color: '#7c5cff',
       tagline: 'Tech careers, real talk, no fluff',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }],

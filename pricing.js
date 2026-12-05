@@ -8,7 +8,10 @@
   const first = person.name.split(' ')[0];
   document.title = `Talk to ${first} · Parasocials`;
 
-  let pkg = LIVE.packages.find(p => p.highlight) || LIVE.packages[0];
+  // A creator can relabel or re-highlight plans (live.packageOverrides, keyed by minutes)
+  // and pick which plan starts selected (live.defaultMinutes).
+  const PACKS = LIVE.packages.map(p => Object.assign({}, p, (live.packageOverrides || {})[p.minutes] || {}));
+  let pkg = PACKS.find(p => p.minutes === live.defaultMinutes) || PACKS.find(p => p.highlight) || PACKS[0];
   let busy = false, busyText = 'Opening payment…';
   track('pricing_view', { signed_in: getAuth() ? 'yes' : 'no' });
 
@@ -24,7 +27,7 @@
     : null;
 
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
-  const cards = LIVE.packages.map(p => {
+  const cards = PACKS.map(p => {
     // one row per plan, in time order; the highlighted plan (Bestie mode) wears a lime ring
     const b = el('button', { class: p.highlight ? 'pack bestie' : 'pack', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes${p.label ? ', ' + p.label : ''}, ₹${p.price}` },
       el('span', { class: 'mins', 'aria-hidden': 'true', text: `${p.minutes} min` }),
