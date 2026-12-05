@@ -92,7 +92,7 @@
 
   // Back from Razorpay's payment page (or a payment whose return got lost).
   const toCall = bookingId => { location.href = `./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}&paid=1`; };
-  (async () => {
+  const finishReturn = async () => {
     try {
       const done = await finishLinkPayment({ onChecking: () => { busy = true; busyText = 'Confirming your payment…'; paint(); } });
       if (done && done.topup) return topupDone();
@@ -100,7 +100,12 @@
     } catch (e) { if (!e.quiet) toast(e.message, 'error', 9000); }
     busy = false; busyText = 'Opening payment…'; paint();
     showResume();
-  })();
+  };
+  finishReturn();
+  // Coming back with the browser's Back button restores this page from
+  // memory without running it again (it would still say "Opening payment…"
+  // and never notice the payment). Check again whenever that happens.
+  window.addEventListener('pageshow', e => { if (e.persisted) finishReturn(); });
 
   // A top-up paid in its own tab: the call is still open in the first tab.
   function topupDone() {

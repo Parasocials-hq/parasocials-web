@@ -284,9 +284,51 @@
   // Razorpay's own page (rzp.io). Works whatever websites are registered
   // with the Razorpay account. 'checkout': the in-page pop-up, which
   // only works once this site is registered there.
+  //
+  // Every payment link opened from this browser is remembered for an hour
+  // (links expire after 30 min; a late return still gets booked). Before
+  // anyone pays again, and whenever a pricing page opens, the remembered
+  // links are checked first: a paid one becomes the booking, so a payer
+  // whose return from Razorpay got lost is never asked to pay twice.
   const PAY_KEY = 'ps-pay';
-  const paySaved = () => { try { return JSON.parse(localStorage.getItem(PAY_KEY) || 'null'); } catch (_) { return null; } };
-  const paySave = v => { try { v ? localStorage.setItem(PAY_KEY, JSON.stringify(v)) : localStorage.removeItem(PAY_KEY); } catch (_) {} };
+  const PAY_TTL = 60 * 60 * 1000;
+  const payList = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PAY_KEY) || 'null');
+      return (Array.isArray(v) ? v : v ? [v] : []).filter(x => x && x.link_id && Date.now() - (x.t || 0) < PAY_TTL);
+    } catch (_) { return []; }
+  };
+  const payStore = list => { try { list.length ? localStorage.setItem(PAY_KEY, JSON.stringify(list.slice(-6))) : localStorage.removeItem(PAY_KEY); } catch (_) {} };
+  const paySave = v => payStore([...payList().filter(x => x.link_id !== v.link_id), v]);
+  const payDrop = linkId => payStore(payList().filter(x => x.link_id !== linkId));
+  const linkStatus = linkId => api('/payment/link-status', { method: 'POST', body: { link_id: linkId } });
+  const trackPurchase = (s, linkId, minutes, kind) => {
+    const value = priceOf(minutes);
+    track('purchase', { transaction_id: s.payment_id || linkId, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: s.booking_id, items: itemsFor(minutes, kind, value) });
+  };
+
+  // Check this creator's remembered links, newest first. Returns
+  // { paid, entry } for the first paid one (now booked by the server), else
+  // { open: [entries still waiting for payment] }. Only a sign-in error throws.
+  async function checkPendingLinks(kind) {
+    const open = [];
+    for (const entry of payList().filter(x => x.id === id && (!kind || x.kind === kind)).reverse()) {
+      let s = null;
+      try { s = await linkStatus(entry.link_id); } catch (e) {
+        if (e.code === 'auth') throw e;
+        if (/different account/.test(e.message || '')) payDrop(entry.link_id);
+        continue;
+      }
+      if (s && s.status === 'paid' && s.booking_id) {
+        payDrop(entry.link_id);
+        trackPurchase(s, entry.link_id, entry.minutes || s.minutes, entry.kind || 'new');
+        return { paid: s, entry };
+      }
+      if (s && s.status === 'created') open.push(entry);
+      else if (s) payDrop(entry.link_id);   // cancelled / expired
+    }
+    return { open };
+  }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const itemsFor = (minutes, kind, value) => [{ item_id: id, item_name: person ? person.name : id, item_category: kind === 'topup' ? 'top-up' : 'call', item_variant: `${minutes} min`, price: value, quantity: 1 }];
 
@@ -311,13 +353,26 @@
     const notes = { source: location.hostname, site_creator: id };
     if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
     const back = `${location.origin}/checkout.html?id=${encodeURIComponent(id)}&plink=1${kind === 'topup' ? '&topup=1' : ''}`;
+    const extend = extendBookingId ? String(extendBookingId) : '';
     let link;
     try {
-      link = await api('/payment/create-link', { method: 'POST', body: {
-        duration_minutes: minutes, influencer_id: live.influencerId, provider_name: 'deepgram', currency: 'INR', notes, return_url: back,
-      } });
+      // Paid already on an earlier link (its return got lost)? Use that.
+      const pending = await checkPendingLinks(kind);
+      if (pending.paid && (kind === 'new' || String(pending.entry.extend || '') === extend)) {
+        try { tab && tab.close(); } catch (_) {}
+        toast('Your earlier payment went through. No need to pay again.', 'info', 5000);
+        return pending.paid.booking_id;
+      }
+      // A link for the same purchase that is still open: reuse it rather
+      // than making a second payable link.
+      const same = (pending.open || []).find(x => x.short_url && x.minutes === minutes && x.kind === kind
+        && String(x.extend || '') === extend && Date.now() - x.t < 20 * 60 * 1000);
+      link = same ? { link_id: same.link_id, short_url: same.short_url }
+        : await api('/payment/create-link', { method: 'POST', body: {
+          duration_minutes: minutes, influencer_id: live.influencerId, provider_name: 'deepgram', currency: 'INR', notes, return_url: back,
+        } });
     } catch (e) { try { tab && tab.close(); } catch (_) {} throw e; }
-    paySave({ link_id: link.link_id, minutes, kind, value, id, t: Date.now() });
+    paySave({ link_id: link.link_id, short_url: link.short_url, minutes, kind, value, id, extend, t: Date.now() });
     track('payment_opened', { minutes, purchase_kind: kind, value, pay_mode: 'link' });
 
     if (kind === 'new') {
@@ -336,8 +391,8 @@
     onOpen && onOpen();
     try {
       const r = await watchLink(link.link_id, { tab, until: Date.now() + 115000 });
-      track('purchase', { transaction_id: r.payment_id || link.link_id, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: r.booking_id, items: itemsFor(minutes, kind, value) });
-      paySave(null);
+      trackPurchase(r, link.link_id, minutes, kind);
+      payDrop(link.link_id);
       return r.booking_id;
     } finally { try { sheet && sheet.close(); } catch (_) {} }
   }
@@ -353,7 +408,7 @@
         await new Promise(r => { wake = r; setTimeout(r, 2500); });
         wake = null;
         let s = null;
-        try { s = await api('/payment/link-status', { method: 'POST', body: { link_id: linkId } }); } catch (e) { if (e.code === 'auth') throw e; }
+        try { s = await linkStatus(linkId); } catch (e) { if (e.code === 'auth') throw e; }
         if (s && s.status === 'paid' && s.booking_id) return s;
         if (s && (s.status === 'cancelled' || s.status === 'expired')) break;
         if (tab && tab.closed && !closedAt) closedAt = Date.now();
@@ -370,43 +425,44 @@
   async function finishLinkPayment({ onChecking } = {}) {
     const href = location.href;
     const m = href.match(/razorpay_payment_link_id=(plink_[A-Za-z0-9]+)/);
-    const saved = paySaved();
-    const fresh = saved && saved.id === id && Date.now() - saved.t < 35 * 60 * 1000;
     const returned = !!m || /[?&]plink=1/.test(href);
-    const linkId = (m && m[1]) || (fresh && saved.link_id);
     const topup = /[?&]topup=1/.test(href);
     if (returned) history.replaceState(null, '', `${location.pathname}?id=${encodeURIComponent(id)}`);
-    if (!linkId || !getAuth()) { if (saved && !fresh) paySave(null); return null; }
-    if (returned) onChecking && onChecking();
-    // Razorpay can take a few seconds to mark the link paid after the redirect.
-    const tries = returned ? 8 : 1;
+    if (!getAuth()) return null;
+    const mine = payList().filter(x => x.id === id);
+    const linkId = (m && m[1]) || (returned && mine.length ? mine[mine.length - 1].link_id : null);
     let s = null;
-    for (let i = 0; i < tries; i++) {
-      try { s = await api('/payment/link-status', { method: 'POST', body: { link_id: linkId } }); } catch (e) {
-        if (e.code === 'auth' || /different account/.test(e.message)) { paySave(null); throw e; }
+    if (linkId) {
+      onChecking && onChecking();
+      // Razorpay can take a few seconds to mark the link paid after the redirect.
+      for (let i = 0; i < 8; i++) {
+        try { s = await linkStatus(linkId); } catch (e) {
+          if (e.code === 'auth' || /different account/.test(e.message)) { payDrop(linkId); throw e; }
+        }
+        if (s && s.status === 'paid' && s.booking_id) break;
+        if (s && (s.status === 'cancelled' || s.status === 'expired')) break;
+        if (i < 7) await sleep(2000);
       }
-      if (s && s.status === 'paid' && s.booking_id) break;
-      if (s && (s.status === 'cancelled' || s.status === 'expired')) break;
-      if (i < tries - 1) await sleep(2000);
+      if (s && s.status === 'paid' && s.booking_id) {
+        const entry = mine.find(x => x.link_id === linkId);
+        if (!topup || entry) trackPurchase(s, linkId, (entry && entry.minutes) || s.minutes, topup ? 'topup' : 'new');
+        payDrop(linkId);
+        return { bookingId: s.booking_id, topup };
+      }
+      if (s && s.status !== 'created') payDrop(linkId);
     }
-    if (s && s.status === 'paid' && s.booking_id) {
-      const minutes = (saved && saved.link_id === linkId && saved.minutes) || s.minutes;
-      const value = priceOf(minutes);
-      const kind = topup ? 'topup' : 'new';
-      if (!topup || (saved && saved.link_id === linkId)) {
-        track('purchase', { transaction_id: s.payment_id || linkId, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: s.booking_id, items: itemsFor(minutes, kind, value) });
-      }
-      paySave(null);
-      return { bookingId: s.booking_id, topup };
+    // Any other link opened here in the last hour that has been paid.
+    if (mine.some(x => x.link_id !== linkId)) {
+      if (!linkId && onChecking) onChecking();
+      const other = await checkPendingLinks();
+      if (other.paid) return { bookingId: other.paid.booking_id, topup: other.entry.kind === 'topup' };
     }
     if (returned) {
       track('payment_failed', { purchase_kind: topup ? 'topup' : 'new', pay_mode: 'link', link_status: s ? s.status : 'unknown' });
-      if (s && s.status !== 'created') paySave(null);
       throw new Error(s && s.status === 'created'
-        ? 'We haven’t received the payment yet. If money was taken, wait a minute and open this page again — don’t pay twice.'
+        ? 'We haven’t received the payment yet. If money was taken, wait a minute and open this page again. Don’t pay twice.'
         : 'Payment didn’t go through. No money was taken.');
     }
-    if (s && s.status !== 'created') paySave(null);
     return null;
   }
 
