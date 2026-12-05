@@ -47,10 +47,14 @@
     border-radius: 18px; background: #c9ed42; color: #171d14; font-weight: 800; font-size: clamp(17px, 2.5svh, 20px); text-decoration: none;
     box-shadow: 0 0 0 6px #c9ed4226; }
   .cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .home { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; z-index: 5; width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .home svg { width: 22px; height: 22px; }
 </style>
 </head>
 <body data-page="person">
 <main class="screen">
+  <a class="home" href="/explore.html" aria-label="All creators"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <div class="photo"><img src="/assets/creators/swaroop.jpg" alt="Swaroop"></div>
   <div class="content">
     <div class="my"><small>My score is</small><span class="seventy">70</span></div>

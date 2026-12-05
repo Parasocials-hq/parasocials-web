@@ -2,7 +2,7 @@
 // scrolling: who you are calling, the plans, the button.
 (function () {
   'use strict';
-  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, activeBooking, signIn, pay, finishLinkPayment, inAppBrowser, browserSheet } = window.PS;
+  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, activeBooking, signIn, pay, finishLinkPayment, inAppBrowser, browserSheet, arrivedByHistory, goBack } = window.PS;
   const root = $('#app');
   if (!live || !person) { root.append(el('p', { class: 'err-card', text: 'This creator isn’t taking calls yet.' })); return; }
   const first = person.name.split(' ')[0];
@@ -44,7 +44,7 @@
 
   root.append(...[
     el('div', { class: 'topbar' },
-      el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
+      el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); goBack(`/${id}`); } }, icon('back')),
       el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })),
       el('span', { class: 'topbar-gap' })),
     inApp,
@@ -75,12 +75,12 @@
     return true;
   }
 
-  async function showResume() {
+  async function showResume(autoOpen = true) {
     if (!getAuth()) { resume.hidden = true; return; }
     try {
       const b = await activeBooking();
       if (!b) { resume.hidden = true; return; }
-      if (goToBooking(b, 'page_open')) return;
+      if (autoOpen && goToBooking(b, 'page_open')) return;
       const mins = Math.max(1, Math.floor(b.remaining_seconds / 60));
       resume.href = `./call.html?id=${encodeURIComponent(id)}&booking=${b.id}`;
       resume.replaceChildren(el('span', {}, el('b', { text: `${mins} min` }), ' left with ', first), el('span', { class: 'go', text: 'Call now →' }));
@@ -91,21 +91,24 @@
   resume.addEventListener('click', () => track('resume_click'));
 
   // Back from Razorpay's payment page (or a payment whose return got lost).
-  const toCall = bookingId => { location.href = `./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}&paid=1`; };
-  const finishReturn = async () => {
+  const toCall = bookingId => { location.replace(`./call.html?id=${encodeURIComponent(id)}${bookingId ? `&booking=${bookingId}` : ''}&paid=1`); };
+  const finishReturn = async (autoOpen = true) => {
     try {
       const done = await finishLinkPayment({ onChecking: () => { busy = true; busyText = 'Confirming your payment…'; paint(); } });
       if (done && done.topup) return topupDone();
       if (done) return toCall(done.bookingId);
     } catch (e) { if (!e.quiet) toast(e.message, 'error', 9000); }
     busy = false; busyText = 'Opening payment…'; paint();
-    showResume();
+    showResume(autoOpen);
   };
-  finishReturn();
+  finishReturn(!arrivedByHistory());
   // Coming back with the browser's Back button restores this page from
   // memory without running it again (it would still say "Opening payment…"
   // and never notice the payment). Check again whenever that happens.
-  window.addEventListener('pageshow', e => { if (e.persisted) finishReturn(); });
+  // Here the caller pressed Back on purpose, so only a just-paid link opens
+  // the call; talk time left shows as the "Call now" bar instead of
+  // bouncing them forward again.
+  window.addEventListener('pageshow', e => { if (e.persisted) finishReturn(false); });
 
   // A top-up paid in its own tab: the call is still open in the first tab.
   function topupDone() {

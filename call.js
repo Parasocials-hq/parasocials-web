@@ -3,7 +3,7 @@
 // Talks to the backend's /ws/voice.
 (function () {
   'use strict';
-  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, api, activeBooking, pay, openSheet } = window.PS;
+  const { LIVE, live, person, id, track, $, el, icon, toast, getAuth, api, activeBooking, pay, openSheet, arrivedByHistory } = window.PS;
   const root = $('#app');
   if (!live || !person) { root.append(el('p', { class: 'err-card', text: 'This creator isn’t taking calls yet.' })); return; }
   const first = person.name.split(' ')[0];
@@ -354,7 +354,12 @@
     ws.onclose = () => { if (!ended && !endCause) endCause = connected ? 'connection_lost' : 'connect_failed'; if (!ended) finish(connected ? 'done' : 'The call couldn’t connect. Please try again.'); };
     ws.onerror = () => {};
   }
-  start(false);
+  // Reached with Back/Forward: wait for a tap rather than starting a call
+  // (and spending minutes) the moment the page shows.
+  if (arrivedByHistory()) bookingReady.then(b => { if (b) needTap(`Tap to start your call with ${first}`); });
+  else start(false);
+  // Same when the page comes back from the back-forward cache.
+  window.addEventListener('pageshow', e => { if (e.persisted && !connected && !ended) needTap(`Tap to start your call with ${first}`); });
 
   function setMuted(on) {
     muted = on;
@@ -435,7 +440,7 @@
     });
 
     page.append(el('div', { class: 'topbar' },
-      el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back' }, icon('back')),
+      el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); location.replace(`/${id}`); } }, icon('back')),
       el('span', { class: 'brand' }, logo()), el('span', { class: 'topbar-gap' })));
 
     const head = el('header', { class: 'after-head' },

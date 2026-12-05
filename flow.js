@@ -49,6 +49,26 @@
     return s;
   };
 
+  // ── Back navigation ────────────────────────────────────────────────
+  // True when this page was reached with the browser's Back/Forward (or
+  // restored from its back-forward cache). Pages must not jump the caller
+  // forward again (into a call or another page) in that case, or Back
+  // feels broken: it bounces straight back to where they were.
+  let restored = false;
+  window.addEventListener('pageshow', e => { if (e.persisted) restored = true; });
+  function arrivedByHistory() {
+    if (restored) return true;
+    try { const n = performance.getEntriesByType('navigation')[0]; return !!n && n.type === 'back_forward'; } catch (_) { return false; }
+  }
+  // An on-screen back arrow: go back when the previous page is ours,
+  // otherwise (opened from a link or a new tab) go to the fallback page.
+  function goBack(fallback) {
+    let ours = false;
+    try { ours = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) {}
+    if (ours && history.length > 1) history.back();
+    else location.href = fallback;
+  }
+
   let toastTimer;
   function toast(msg, kind = 'info', ms = 3800) {
     let t = $('.toast');
@@ -429,6 +449,10 @@
     const topup = /[?&]topup=1/.test(href);
     if (returned) history.replaceState(null, '', `${location.pathname}?id=${encodeURIComponent(id)}`);
     if (!getAuth()) return null;
+    let done = [];
+    try { done = JSON.parse(sessionStorage.getItem('ps-pay-done') || '[]'); } catch (_) {}
+    if (m && done.includes(m[1])) return null;   // this return was already handled once
+    const markDone = l => { try { sessionStorage.setItem('ps-pay-done', JSON.stringify([...done, l].slice(-10))); } catch (_) {} };
     const mine = payList().filter(x => x.id === id);
     const linkId = (m && m[1]) || (returned && mine.length ? mine[mine.length - 1].link_id : null);
     let s = null;
@@ -446,7 +470,7 @@
       if (s && s.status === 'paid' && s.booking_id) {
         const entry = mine.find(x => x.link_id === linkId);
         if (!topup || entry) trackPurchase(s, linkId, (entry && entry.minutes) || s.minutes, topup ? 'topup' : 'new');
-        payDrop(linkId);
+        payDrop(linkId); markDone(linkId);
         return { bookingId: s.booking_id, topup };
       }
       if (s && s.status !== 'created') payDrop(linkId);
@@ -507,5 +531,5 @@
     });
   }
 
-  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet };
+  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet, arrivedByHistory, goBack };
 })();
