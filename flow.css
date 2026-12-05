@@ -336,3 +336,11 @@ html.scx-open, html.scx-open body { overflow: hidden; }
 .scx-back { height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: #ffffff1f; color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer; }
 .scx-detail .sc { margin: 0; background: transparent; padding: 0; }
 .scx-challenge { margin: 18px 0 4px; font-weight: 800; font-size: 1.15rem; line-height: 1.3; color: #c9ed42; }
+.scx-continue { align-self: center; margin-top: 4px; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: #ffffffcc; font-weight: 700; font-size: .95rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.scx-primary:disabled { opacity: .7; cursor: default; }
+.scx-loading { justify-content: center; align-items: center; text-align: center; gap: 14px; }
+.scx-loading-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid #c9ed42; }
+.scx-spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #ffffff26; border-top-color: #c9ed42; animation: scxspin .9s linear infinite; }
+@keyframes scxspin { to { transform: rotate(360deg); } }
+.scx-loading-text { margin: 0; font-weight: 800; font-size: 1.25rem; }
+.scx-loading-sub { margin: 0; color: #ffffffb3; font-size: .95rem; }

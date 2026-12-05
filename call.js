@@ -391,6 +391,11 @@
     try { ctx && ctx.close(); } catch (_) {}
     document.querySelectorAll('.sheet-back').forEach(n => n.remove());
     const error = reason && reason !== 'done' ? reason : null;
+    // A 3 or 5 minute call is a test: the scorecard is the first thing they see
+    // (loading, then the card); closing it shows the after-call page.
+    const testCall = !error && connected && live.scorecard && window.PSScore && booking &&
+      (live.scorecardMinutes || [3, 5]).includes(Number(booking.duration_minutes));
+    if (testCall) { showAfter(null, true, true); window.PSScore.waitAndOpen(Date.now()); return; }
     if (!error && connected && window.PSShare) offerShare();
     else showAfter(error, connected);
   }
@@ -416,7 +421,7 @@
     return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} sec` : ''}`;
   }
 
-  function showAfter(error, talked) {
+  function showAfter(error, talked, scoreShown) {
     const page = el('main', { class: 'page after' });
     document.body.classList.remove('in-call');
     const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -472,7 +477,7 @@
     }
 
     // Test-me scorecard (Swaroop, 3+ minute calls): appears right under the header once scored.
-    if (!error && talked && live.scorecard && window.PSScore) window.PSScore.mount(head, Date.now());
+    if (!error && talked && live.scorecard && window.PSScore && !scoreShown) window.PSScore.mount(head, Date.now());
 
     if (!error && talked && window.PSShare) page.append(window.PSShare.section());
     callView.replaceWith(page);
