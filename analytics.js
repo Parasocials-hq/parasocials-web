@@ -1,5 +1,5 @@
-// Analytics: Google Analytics 4 via gtag.js (G-P44ZKKD1HW is the team's property;
-// G-6BRL0T07EK is the earlier one, kept so its history continues), plus the Google
+// Analytics: Google Analytics 4 via gtag.js (G-P44ZKKD1HW, the team's property; the
+// older G-6BRL0T07EK was dropped on 2026-12-06 at the owner's request), plus the Google
 // Tag Manager container (GTM-TGS4HJTZ) for any other tags added there later.
 // GA4 is sent from here directly: do NOT also add a GA4 tag inside GTM, or
 // every page view and event is counted twice.
@@ -11,7 +11,7 @@
 // so a signed-in person's visits join up across devices.
 (function () {
   'use strict';
-  const GA_IDS = ['G-P44ZKKD1HW', 'G-6BRL0T07EK'];   // events go to every configured property
+  const GA_IDS = ['G-P44ZKKD1HW'];   // events go to every configured property
   const GA_ID = GA_IDS[0];
   const GTM_ID = 'GTM-TGS4HJTZ';
   const dl = window.dataLayer = window.dataLayer || [];
