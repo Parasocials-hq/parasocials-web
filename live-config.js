@@ -16,6 +16,9 @@ window.PARASOCIALS_LIVE = {
   // public by design (Firebase web config). null = the phone option is
   // hidden. The backend needs FIREBASE_PROJECT_ID set to the same project.
   firebase: null,
+  // WhatsApp OTP sign-in (backend /auth/otp/*, Meta WhatsApp Cloud API).
+  // Turn on once the backend has its WhatsApp credentials.
+  whatsappOtp: false,
 
   // Sessions on the pricing page. The backend's price list
   // (config.package_prices) is the source of truth: the amount actually

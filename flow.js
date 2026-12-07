@@ -177,10 +177,13 @@
       el('p', { class: 'note' }, copy)));
   }
 
-  function signIn() {
+  function signIn(opts = {}) {
     if (getAuth()) return Promise.resolve(getAuth());
     const app = inAppBrowser();
-    if (app && app !== 'this app') {
+    // Google sign-in is blocked in in-app browsers; phone OTP works there.
+    const phoneOnly = !!(app && app !== 'this app' && (LIVE.whatsappOtp || LIVE.firebase));
+    phoneOnlyMode = phoneOnly;
+    if (app && app !== 'this app' && !phoneOnly) {
       browserSheet(app);
       return Promise.reject(Object.assign(new Error('in-app browser'), { quiet: true }));
     }
@@ -194,8 +197,8 @@
       const emailLink = el('button', { class: 'link small', type: 'button', text: 'Sign in with email and password' });
       emailLink.addEventListener('click', () => { emailLink.hidden = true; emailBox.hidden = false; buildEmail(emailBox, say, finish); });
       const body = el('div', {},
-        el('h2', { class: 'h', text: 'One tap and you’re in' }),
-        el('p', { class: 'sub', text: `So ${person.name.split(' ')[0]} knows it’s you next time.` }),
+        el('h2', { class: 'h', text: opts.title || 'One tap and you’re in' }),
+        el('p', { class: 'sub', text: opts.sub || `So ${person.name.split(' ')[0]} knows it’s you next time.` }),
         gbox, phoneBox, emailBox, err,
         el('p', { class: 'note', text: 'We never post anything or share your details.' }),
         el('p', { class: 'note' }, emailLink));
@@ -209,7 +212,7 @@
         ui.close(); resolve(getAuth());
       };
 
-      loadScript('https://accounts.google.com/gsi/client').then(() => {
+      if (!phoneOnly) loadScript('https://accounts.google.com/gsi/client').then(() => {
         google.accounts.id.initialize({
           client_id: LIVE.googleClientId, auto_select: false, ux_mode: 'popup',
           callback: async resp => {
@@ -220,7 +223,8 @@
         google.accounts.id.renderButton(gbox, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(340, innerWidth - 40) });
       }).catch(() => say('Google sign-in couldn’t load. Check your connection.'));
 
-      if (LIVE.firebase) buildPhone(phoneBox, say, finish);
+      if (LIVE.whatsappOtp) buildWhatsApp(phoneBox, say, finish);
+      else if (LIVE.firebase) buildPhone(phoneBox, say, finish);
     });
   }
 
@@ -243,6 +247,60 @@
     box.append(el('div', { class: 'or', text: 'or use email' }), form);
     email.focus();
   }
+
+  // WhatsApp OTP (our backend sends the code through Meta's WhatsApp Cloud API).
+  function buildWhatsApp(box, say, finish) {
+    const num = el('input', { class: 'field', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: '10', placeholder: '98765 43210', 'aria-label': 'WhatsApp number' });
+    const send = el('button', { class: 'btn2', type: 'button', text: 'Get code on WhatsApp' });
+    const code = el('input', { class: 'field otp', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '••••••', 'aria-label': 'Code from WhatsApp' });
+    const verify = el('button', { class: 'btn2', type: 'button', text: 'Verify & continue' });
+    const change = el('button', { class: 'link', type: 'button', text: 'Change number' });
+    const resend = el('button', { class: 'link', type: 'button', text: 'Send again', disabled: true });
+    const step1 = el('div', {}, el('div', { class: 'phone-row' }, el('span', { class: 'cc', text: '+91' }), num), send);
+    const step2 = el('div', { hidden: true }, el('p', { class: 'sub', style: 'margin:0 0 10px' }), code, verify, el('p', { class: 'note' }, change, ' · ', resend));
+    box.append(el('div', { class: 'or', text: phoneOnlyText() }), step1, step2);
+    let phone = '', timer = null;
+    const wait = () => {
+      let left = 30; resend.disabled = true; resend.textContent = `Send again in ${left}s`;
+      clearInterval(timer);
+      timer = setInterval(() => { left--; if (left <= 0) { clearInterval(timer); resend.disabled = false; resend.textContent = 'Send again'; } else resend.textContent = `Send again in ${left}s`; }, 1000);
+    };
+    async function sendCode() {
+      const digits = num.value.replace(/\D/g, '').slice(-10);
+      if (!/^[6-9]\d{9}$/.test(digits)) { say('Enter your 10-digit mobile number.'); return; }
+      say(''); send.disabled = true; send.textContent = 'Sending…';
+      try {
+        await api('/auth/otp/send', { method: 'POST', body: { phone: digits }, auth: false });
+        phone = digits;
+        step1.hidden = true; step2.hidden = false;
+        step2.querySelector('.sub').textContent = `Code sent on WhatsApp to +91 ${digits}`;
+        track('otp_sent', { channel: 'whatsapp' });
+        wait(); code.focus();
+      } catch (e) {
+        track('login_error', { method: 'whatsapp', step: 'send_otp' });
+        say(e.message || 'Couldn’t send the code. Try again.');
+      } finally { send.disabled = false; send.textContent = 'Get code on WhatsApp'; }
+    }
+    async function doVerify() {
+      const c = code.value.replace(/\D/g, '');
+      if (c.length !== 6) { say('Enter the 6-digit code.'); return; }
+      say(''); verify.disabled = true; verify.textContent = 'Checking…';
+      try {
+        finish(await api('/auth/otp/verify', { method: 'POST', body: { phone, code: c }, auth: false }), 'whatsapp');
+      } catch (e) {
+        track('login_error', { method: 'whatsapp', step: 'verify_otp' });
+        say(e.message || 'That code isn’t right. Try again.');
+      } finally { verify.disabled = false; verify.textContent = 'Verify & continue'; }
+    }
+    send.addEventListener('click', sendCode);
+    num.addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+    resend.addEventListener('click', () => { step2.hidden = true; step1.hidden = false; num.value = phone; sendCode(); });
+    verify.addEventListener('click', doVerify);
+    code.addEventListener('input', () => { if (code.value.replace(/\D/g, '').length === 6) doVerify(); });
+    change.addEventListener('click', () => { step2.hidden = true; step1.hidden = false; code.value = ''; });
+  }
+  let phoneOnlyMode = false;
+  const phoneOnlyText = () => (phoneOnlyMode ? 'Continue with your WhatsApp number' : 'or use your WhatsApp number');
 
   function buildPhone(box, say, finish) {
     const V = '10.12.5';
@@ -321,7 +379,15 @@
   const payStore = list => { try { list.length ? localStorage.setItem(PAY_KEY, JSON.stringify(list.slice(-6))) : localStorage.removeItem(PAY_KEY); } catch (_) {} };
   const paySave = v => payStore([...payList().filter(x => x.link_id !== v.link_id), v]);
   const payDrop = linkId => payStore(payList().filter(x => x.link_id !== linkId));
-  const linkStatus = linkId => api('/payment/link-status', { method: 'POST', body: { link_id: linkId } });
+  const linkStatus = linkId => {
+    const entry = payList().find(x => x.link_id === linkId);
+    // A link paid before signing in is claimed for this account with its one-time token.
+    if (entry && entry.claim) return api('/payment/claim-link', { method: 'POST', body: { link_id: linkId, claim_token: entry.claim } });
+    return api('/payment/link-status', { method: 'POST', body: { link_id: linkId } });
+  };
+  // Pay first, sign in after: allowed when the fan can sign in on this page
+  // afterwards (in an in-app browser only phone OTP works there).
+  const guestCheckout = () => !getAuth() && (!inAppBrowser() || !!(LIVE.whatsappOtp || LIVE.firebase) || inAppBrowser() === 'this app');
   const trackPurchase = (s, linkId, minutes, kind) => {
     const value = priceOf(minutes);
     track('purchase', { transaction_id: s.payment_id || linkId, currency: 'INR', value, minutes, purchase_kind: kind, booking_id: s.booking_id, items: itemsFor(minutes, kind, value) });
@@ -376,8 +442,9 @@
     const extend = extendBookingId ? String(extendBookingId) : '';
     let link;
     try {
+      const guest = kind === 'new' && !getAuth();
       // Paid already on an earlier link (its return got lost)? Use that.
-      const pending = await checkPendingLinks(kind);
+      const pending = guest ? { open: payList().filter(x => x.id === id && x.claim) } : await checkPendingLinks(kind);
       if (pending.paid && (kind === 'new' || String(pending.entry.extend || '') === extend)) {
         try { tab && tab.close(); } catch (_) {}
         toast('Your earlier payment went through. No need to pay again.', 'info', 5000);
@@ -387,12 +454,12 @@
       // than making a second payable link.
       const same = (pending.open || []).find(x => x.short_url && x.minutes === minutes && x.kind === kind
         && String(x.extend || '') === extend && Date.now() - x.t < 20 * 60 * 1000);
-      link = same ? { link_id: same.link_id, short_url: same.short_url }
-        : await api('/payment/create-link', { method: 'POST', body: {
+      link = same ? { link_id: same.link_id, short_url: same.short_url, claim_token: same.claim }
+        : await api(guest ? '/payment/create-guest-link' : '/payment/create-link', { method: 'POST', auth: !guest, body: {
           duration_minutes: minutes, influencer_id: live.influencerId, provider_name: 'deepgram', currency: 'INR', notes, return_url: back,
         } });
     } catch (e) { try { tab && tab.close(); } catch (_) {} throw e; }
-    paySave({ link_id: link.link_id, short_url: link.short_url, minutes, kind, value, id, extend, t: Date.now() });
+    paySave({ link_id: link.link_id, short_url: link.short_url, minutes, kind, value, id, extend, t: Date.now(), ...(link.claim_token ? { claim: link.claim_token } : {}) });
     track('payment_opened', { minutes, purchase_kind: kind, value, pay_mode: 'link' });
 
     if (kind === 'new') {
@@ -448,7 +515,17 @@
     const returned = !!m || /[?&]plink=1/.test(href);
     const topup = /[?&]topup=1/.test(href);
     if (returned) history.replaceState(null, '', `${location.pathname}?id=${encodeURIComponent(id)}`);
-    if (!getAuth()) return null;
+    if (!getAuth()) {
+      const paidReturn = /razorpay_payment_link_status=paid/.test(href);
+      const guestLink = payList().some(x => x.id === id && x.claim && (!m || x.link_id === m[1]));
+      if (!(returned && paidReturn && guestLink)) return null;
+      track('guest_paid_sign_in_prompt');
+      try {
+        await signIn({ title: 'Payment received ✓', sub: `Log in to start your call with ${person.name.split(' ')[0]}. Your payment is saved to this account.` });
+      } catch (e) {
+        throw Object.assign(new Error('Your payment is safe. Log in with the button below to start your call.'), { quiet: false });
+      }
+    }
     let done = [];
     try { done = JSON.parse(sessionStorage.getItem('ps-pay-done') || '[]'); } catch (_) {}
     if (m && done.includes(m[1])) return null;   // this return was already handled once
@@ -531,5 +608,5 @@
     });
   }
 
-  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet, arrivedByHistory, goBack };
+  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet, arrivedByHistory, goBack, guestCheckout };
 })();

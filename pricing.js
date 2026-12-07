@@ -124,9 +124,12 @@
     if (busy) return;
     track('pay_button_click', { minutes: pkg.minutes, value: pkg.price, currency: 'INR', language: lang, signed_in: getAuth() ? 'yes' : 'no' });
     try {
-      await signIn();
-      const booked = await activeBooking().catch(() => null);
-      if (booked && goToBooking(booked, 'after_sign_in', true)) return;
+      // Pay first, sign in after (when sign-in will work on the way back).
+      if (!(window.PS.guestCheckout && window.PS.guestCheckout())) {
+        await signIn();
+        const booked = await activeBooking().catch(() => null);
+        if (booked && goToBooking(booked, 'after_sign_in', true)) return;
+      }
       busy = true; busyText = 'Opening payment…'; paint();
       toCall(await pay(pkg.minutes));
     } catch (e) {
