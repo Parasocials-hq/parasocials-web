@@ -120,13 +120,17 @@
     src.onended = () => { sources = sources.filter(x => x !== src); };
   }
   // ── barge-in: is the caller talking over her? ───────────────────────
-  // A fixed loudness bar fired on crowd noise and on her own voice leaking
-  // from the speaker, cutting her off mid-sentence. The bar now rides above
-  // the room: the noise floor is the quiet end of the last ~3 s of mic
-  // level, and the caller must stand clearly above it for most of 300 ms.
+  // Only a human voice may cut her off. Loudness alone stopped her for a
+  // door bang, clattering utensils or a rustling bag. Each 20 ms frame now
+  // counts as voice only if it is loud enough above the room (the noise
+  // floor is the quiet end of the last ~3 s), repeats at a voice pitch,
+  // keeps most of its energy below ~1.2 kHz, and is not a low thump
+  // (pcm-capture-worklet.js measures these). She stops after 180 ms of
+  // voice within 400 ms.
   const levels = [], recent = [];
   let floorLevel = 0.01, sinceFloor = 0;
-  function isBargeIn(rms) {
+  function isBargeIn(f) {
+    const rms = f.rms;
     levels.push(rms); if (levels.length > 150) levels.shift();          // 3 s of 20 ms frames
     if (++sinceFloor >= 25 && levels.length >= 25) {                     // refresh twice a second
       sinceFloor = 0;
@@ -135,9 +139,10 @@
     }
     if (levels.length < 25) return false;                               // room not measured yet
     const bar = Math.max(0.045, floorLevel * 3.5);
-    recent.push(rms > bar); if (recent.length > 15) recent.shift();     // last 300 ms
-    const loud = recent.reduce((n, x) => n + x, 0);
-    if (loud >= 11) { recent.length = 0; return true; }
+    const voice = rms > bar && f.pitch > 0.6 && f.low > 0.55 && f.sub < 0.5;
+    recent.push(voice); if (recent.length > 20) recent.shift();          // last 400 ms
+    const heard = recent.reduce((n, x) => n + x, 0);
+    if (heard >= 9) { recent.length = 0; return true; }
     return false;
   }
 
@@ -266,7 +271,7 @@
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
         gain = ctx.createGain(); gain.connect(ctx.destination);
-        await ctx.audioWorklet.addModule('./pcm-capture-worklet.js?v=20261130a');
+        await ctx.audioWorklet.addModule('./pcm-capture-worklet.js?v=20261207voice');
         const source = ctx.createMediaStreamSource(micStream);
         worklet = new AudioWorkletNode(ctx, 'pcm-capture');
         // Cut traffic, fan and AC rumble below the voice before it is sent.
@@ -308,7 +313,7 @@
       // isBargeIn runs on every frame so the room's noise floor stays current;
       // a tap on the call buttons is a loud thump right at the mic, so the
       // moment after one never counts as the caller talking.
-      const loud = !muted && isBargeIn(data.rms);
+      const loud = !muted && isBargeIn(data);
       if (talking && loud && performance.now() > quietUntil) {
         stopPlayback(); agentSpeaking = false; setSpeaking(false); send({ type: 'interrupt' });
         stats.interruptions++;
