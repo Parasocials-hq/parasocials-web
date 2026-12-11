@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8"><script src="/analytics.js?v=20261206a"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171D14">
+<title>Sreemukhi nunchi oka voice note · Parasocials</title>
+<meta name="description" content="Sreemukhi's AI voice sent a voice note. Listen, and call her yourself.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Parasocials">
+<meta property="og:title" content="Sreemukhi nunchi oka voice note 💛">
+<meta property="og:description" content="Vinandi, meeru kuda Sreemukhi ki call cheyandi.">
+<meta property="og:image" content="https://www.parasocials.co/assets/og/sreemukhi.jpg">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
+body{min-height:100dvh;background:radial-gradient(120% 70% at 50% 20%,#2c3524,#171D14) fixed;color:#F5F2E8;font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(460px,100%);margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;min-height:100dvh}
+.top{height:24px}
+.card{margin-top:16px;width:min(330px,100%);border-radius:28px;overflow:hidden;background:#fff;color:#171D14;box-shadow:0 24px 50px rgba(0,0,0,.5);transform:rotate(-1.5deg)}
+.ph{height:250px;position:relative;background:url(/assets/creators/sreemukhi.jpg) 50% 14%/cover}
+.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(23,29,20,.85))}
+.ph .lbl{position:absolute;left:16px;bottom:12px;color:#fff;font:700 11px 'DM Sans';letter-spacing:.06em;z-index:1}
+.ai{position:absolute;top:12px;right:12px;z-index:1;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.bd{padding:14px 16px 16px}
+.vn{display:flex;align-items:center;gap:10px;background:#171D14;color:#fff;border-radius:999px;padding:6px 14px 6px 6px}
+.vn button{width:38px;height:38px;border-radius:50%;border:0;background:#C9ED42;color:#171D14;display:grid;place-items:center;cursor:pointer}
+.vn svg{width:15px;height:15px}
+.wv{flex:1;display:flex;gap:3px;align-items:center;height:20px;overflow:hidden}
+.wv i{display:block;width:3px;border-radius:3px;background:rgba(255,255,255,.8)}.wv i.on{background:#C9ED42}
+.tm{font:600 11.5px 'DM Sans';opacity:.8}
+.note{font-size:14.5px;line-height:1.5;margin:12px 0 0;font-weight:500;min-height:3em}
+h1{font-family:'Space Grotesk',sans-serif;font-size:26px;margin:28px 0 0;text-align:center}
+p.sub{opacity:.8;margin:8px 0 0;text-align:center}
+a.go{margin-top:auto;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;height:60px;border-radius:99px;background:#C9ED42;color:#171D14;font-weight:700;font-size:17px;text-decoration:none}
+a.go svg{width:22px;height:22px}
+.gap{height:24px}
+.err{opacity:.8;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><img src="/assets/brand/logo-dark.svg" alt="parasocials" style="height:22px"></div>
+  <div class="card">
+    <div class="ph"><span class="lbl">SREEMUKHI NUNCHI 💛</span><span class="ai">AI voice</span></div>
+    <div class="bd">
+      <div class="vn" id="vn" hidden><button type="button" id="play" aria-label="Play"></button><div class="wv" id="wv"></div><span class="tm" id="tm">0:00</span></div>
+      <p class="note" id="note">…</p>
+    </div>
+  </div>
+  <h1>Meeru kuda matladandi</h1>
+  <p class="sub">Sreemukhi AI voice tho phone lo matladandi.</p>
+  <div class="gap"></div>
+  <a class="go" href="/sreemukhi" onclick="try{psTrack('note_page_cta')}catch(e){}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>Sreemukhi ki call cheyandi</a>
+</main>
+<script>
+(function () {
+  var API = 'https://api.parasocials.co';
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  var token = (location.pathname.split('/n/')[1] || new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  var noteEl = document.getElementById('note');
+  try { window.psTrack && psTrack('note_page_view', { creator_id: 'sreemukhi' }); } catch (e) {}
+  if (!token) { noteEl.textContent = ''; return; }
+  fetch(API + '/keepsake/' + token).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (n) {
+    noteEl.textContent = '“' + n.note + '”';
+    if (!n.has_audio) return;
+    var a = new Audio(API + '/keepsake/' + token + '/audio');
+    var vn = document.getElementById('vn'), btn = document.getElementById('play'), wv = document.getElementById('wv'), tm = document.getElementById('tm');
+    var seed = 9;
+    for (var i = 0; i < 28; i++) { seed = (seed * 9301 + 49297) % 233280; var b = document.createElement('i'); b.style.height = (5 + (seed / 233280) * 15).toFixed(0) + 'px'; wv.appendChild(b); }
+    var bars = wv.children;
+    btn.innerHTML = PLAY; vn.hidden = false;
+    a.addEventListener('loadedmetadata', function () { if (isFinite(a.duration)) tm.textContent = '0:' + String(Math.round(a.duration)).padStart(2, '0'); });
+    a.addEventListener('timeupdate', function () { var p = a.duration ? a.currentTime / a.duration : 0; for (var j = 0; j < bars.length; j++) bars[j].className = j / bars.length < p ? 'on' : ''; });
+    a.addEventListener('ended', function () { btn.innerHTML = PLAY; });
+    btn.addEventListener('click', function () { if (a.paused) { a.play(); btn.innerHTML = PAUSE; try { psTrack('note_page_play'); } catch (e) {} } else { a.pause(); btn.innerHTML = PLAY; } });
+  }).catch(function () { noteEl.textContent = 'Ee voice note dorakaledu.'; });
+})();
+</script>
+</body>
+</html>

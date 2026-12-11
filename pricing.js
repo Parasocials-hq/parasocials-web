@@ -10,8 +10,14 @@
 
   // A creator can relabel or re-highlight plans (live.packageOverrides, keyed by minutes)
   // and pick which plan starts selected (live.defaultMinutes).
-  const PACKS = LIVE.packages.map(p => Object.assign({}, p, (live.packageOverrides || {})[p.minutes] || {}));
-  let pkg = PACKS.find(p => p.minutes === live.defaultMinutes) || PACKS.find(p => p.highlight) || PACKS[0];
+  // Flow v3: plans are roles ("Make Sreemukhi your best friend"), longest first.
+  const V3 = !!(live.flowV3 && window.PSV3);
+  let PACKS = LIVE.packages.map(p => Object.assign({}, p, (live.packageOverrides || {})[p.minutes] || {}));
+  if (V3) {
+    PACKS = (live.roles || []).map(r => Object.assign({}, LIVE.packages.find(p => p.minutes === r.m) || {}, { role: r })).filter(p => p.price);
+    document.body.classList.add('v3');
+  }
+  let pkg = PACKS.find(p => p.minutes === live.defaultMinutes) || PACKS.find(p => p.highlight || (p.role && p.role.best)) || PACKS[0];
   let busy = false, busyText = 'Opening payment…';
   track('pricing_view', { signed_in: getAuth() ? 'yes' : 'no' });
 
@@ -27,7 +33,21 @@
     : null;
 
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
-  const cards = PACKS.map(p => {
+  const bubble = V3 ? el('p', { text: pkg.role.line }) : null;
+  const bubbleEq = V3 ? el('span', { class: 'v3-eq still', html: '<i></i><i></i><i></i><i></i><i></i>' }) : null;
+  const cards = V3 ? PACKS.map(p => {
+    const b = el('button', { class: 'v3-role', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.role.name}, ${p.minutes} minutes, ₹${p.price}` },
+      el('span', { class: 'em', 'aria-hidden': 'true', text: p.role.e }),
+      el('span', { 'aria-hidden': 'true' }, el('b', { text: p.role.name }), el('small', { text: `${p.minutes} min · ₹${p.price}` })),
+      p.role.best ? el('span', { class: 'badge', text: 'Best choice' }) : null);
+    b.addEventListener('click', () => {
+      pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint();
+      bubble.textContent = p.role.line;
+      window.PSV3.playClip((live.roleClips || '').replace('{m}', p.minutes), on => bubbleEq.classList.toggle('still', !on));
+      track('package_selected', { minutes: p.minutes, value: p.price, currency: 'INR', role: p.role.name });
+    });
+    return b;
+  }) : PACKS.map(p => {
     // one row per plan, in time order; the highlighted plan (Bestie mode) wears a lime ring
     const b = el('button', { class: p.highlight ? 'pack bestie' : 'pack', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.minutes} minutes${p.label ? ', ' + p.label : ''}, ₹${p.price}` },
       el('span', { class: 'mins', 'aria-hidden': 'true', text: `${p.minutes} min` }),
@@ -42,7 +62,21 @@
 
   const cta = el('button', { class: 'cta', type: 'button' });
 
-  root.append(...[
+  if (V3) {
+    root.classList.add('v3p');
+    document.body.prepend(window.PSV3.background());
+    root.append(
+      el('div', { class: 'topbar' },
+        el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); goBack(`/${id}`); } }, icon('back')),
+        el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-dark.svg', alt: 'parasocials' })),
+        el('span', { class: 'topbar-gap' })),
+      el('div', { class: 'v3-head' },
+        el('div', { class: 'v3-ava' }, el('img', { src: `assets/${person.photo}`, alt: '' })),
+        el('div', { class: 'v3-bubble' }, el('div', { class: 'who' }, bubbleEq, document.createTextNode(first.toUpperCase())), bubble)),
+      el('h1', { class: 'h', text: `${first} meeku em avvali?` }),
+      resume,
+      el('div', { class: 'v3-roles', role: 'radiogroup', 'aria-label': 'Choose a role' }, cards));
+  } else root.append(...[
     el('div', { class: 'topbar' },
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); goBack(`/${id}`); } }, icon('back')),
       el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })),
@@ -57,7 +91,8 @@
   document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta)));
 
   function paint() {
-    cta.replaceChildren(icon('phone'), document.createTextNode(busy ? busyText : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
+    if (V3) cta.replaceChildren(document.createTextNode(busy ? busyText : pkg.role.cta));
+    else cta.replaceChildren(icon('phone'), document.createTextNode(busy ? busyText : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
     cta.disabled = busy;
   }
   paint();
@@ -125,12 +160,20 @@
     track('pay_button_click', { minutes: pkg.minutes, value: pkg.price, currency: 'INR', language: lang, signed_in: getAuth() ? 'yes' : 'no' });
     try {
       // Pay first, sign in after (when sign-in will work on the way back).
-      if (!(window.PS.guestCheckout && window.PS.guestCheckout())) {
+      // Flow v3 always pays first, even inside Instagram: the claim travels
+      // to Chrome with the "open in browser" link if sign-in needs it.
+      if (V3 && !getAuth()) {
+        busy = true; busyText = window.PSV3.CP.yay; paint(); cta.classList.add('yay');
+        window.PSV3.celebrate(cta);
+        await new Promise(r => setTimeout(r, 900));
+        cta.classList.remove('yay'); busyText = window.PSV3.CP.opening; paint();
+      } else if (!(window.PS.guestCheckout && window.PS.guestCheckout())) {
         await signIn();
         const booked = await activeBooking().catch(() => null);
         if (booked && goToBooking(booked, 'after_sign_in', true)) return;
       }
-      busy = true; busyText = 'Opening payment…'; paint();
+      if (V3 && getAuth() && !busy) { busy = true; busyText = window.PSV3.CP.yay; paint(); window.PSV3.celebrate(cta); await new Promise(r => setTimeout(r, 900)); }
+      busy = true; busyText = V3 ? window.PSV3.CP.opening : 'Opening payment…'; paint();
       toCall(await pay(pkg.minutes));
     } catch (e) {
       if (!e.quiet) toast(e.message, 'error', 6000);

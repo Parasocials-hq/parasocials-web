@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/n/:token",
+      "destination": "/n.html"
+    },
+    {
       "source": "/sreemukhi",
       "destination": "/sreemukhi.html"
     },

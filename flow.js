@@ -152,20 +152,22 @@
     return null;
   }
   const isAndroid = () => /Android/i.test(navigator.userAgent || '');
-  function openInBrowser() {
+  function openInBrowser(url) {
     if (isAndroid()) {
-      const target = `${location.host}${location.pathname}${location.search}`;
-      location.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+      const u = new URL(url || location.href);
+      const target = `${u.host}${u.pathname}${u.search}`;
+      location.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
     }
   }
-  function browserSheet(app) {
+  function browserSheet(app, url) {
     const first = person ? person.name.split(' ')[0] : '';
+    const target = url || location.href;
     const copy = el('button', { class: 'link', type: 'button', text: 'Copy link' });
     copy.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(location.href); copy.textContent = 'Link copied ✓'; } catch (_) { copy.textContent = location.href; }
+      try { await navigator.clipboard.writeText(target); copy.textContent = 'Link copied ✓'; } catch (_) { copy.textContent = target; }
     });
     const steps = isAndroid()
-      ? [el('button', { class: 'btn2', type: 'button', text: 'Open in Chrome', onclick: () => { track('inapp_open_browser', { app }); openInBrowser(); } })]
+      ? [el('button', { class: 'btn2', type: 'button', text: 'Open in Chrome', onclick: () => { track('inapp_open_browser', { app }); openInBrowser(target); } })]
       : [el('ol', { class: 'steps' },
           el('li', { text: 'Tap ••• at the top right' }),
           el('li', { text: app === 'Instagram' ? 'Tap “Open in external browser”' : 'Tap “Open in Safari”' }))];
@@ -184,7 +186,7 @@
     const phoneOnly = !!(app && app !== 'this app' && (LIVE.whatsappOtp || LIVE.firebase));
     phoneOnlyMode = phoneOnly;
     if (app && app !== 'this app' && !phoneOnly) {
-      browserSheet(app);
+      browserSheet(app, opts.chromeUrl);
       return Promise.reject(Object.assign(new Error('in-app browser'), { quiet: true }));
     }
     return new Promise((resolve, reject) => {
@@ -196,7 +198,13 @@
       const emailBox = el('div', { class: 'email-login', hidden: true });
       const emailLink = el('button', { class: 'link small', type: 'button', text: 'Sign in with email and password' });
       emailLink.addEventListener('click', () => { emailLink.hidden = true; emailBox.hidden = false; buildEmail(emailBox, say, finish); });
-      const body = el('div', {},
+      const v3 = !!opts.v3;
+      const nameBox = el('div', { hidden: true });
+      const body = v3 ? el('div', { class: 'v3-sheet' },
+        opts.paid ? el('span', { class: 'paid', text: opts.paid }) : null,
+        el('div', { class: 'row' }, el('img', { src: `assets/${person.photo}`, alt: '' }), el('h2', { class: 'h', text: `${person.name.split(' ')[0]} mimmalni emani pilavali?` })),
+        el('p', { class: 'sub', text: 'Google tho okka tap. Next call lo kuda mimmalni gurtupettukuntundi.' }),
+        gbox, phoneBox, nameBox, err) : el('div', {},
         el('h2', { class: 'h', text: opts.title || 'One tap and you’re in' }),
         el('p', { class: 'sub', text: opts.sub || `So ${person.name.split(' ')[0]} knows it’s you next time.` }),
         gbox, phoneBox, emailBox, err,
@@ -209,7 +217,22 @@
         setAuth({ token: data.access_token, email: data.email || '', phone: data.phone || '', userId: data.user_id });
         try { window.psIdentify && window.psIdentify(); } catch (_) {}
         track('login', { method });
-        ui.close(); resolve(getAuth());
+        if (!v3) { ui.close(); resolve(getAuth()); return; }
+        // Flow v3: the name she will call them, then on to the call.
+        gbox.hidden = true; phoneBox.hidden = true;
+        const field = el('input', { class: 'field', type: 'text', maxlength: '24', autocomplete: 'given-name', value: String(data.name || '').split(' ')[0] || '' });
+        const go = el('button', { class: 'btn2', type: 'button', text: 'Continue →' });
+        const save = async () => {
+          const name = field.value.trim();
+          go.disabled = true;
+          if (name && live) { try { await api('/relationship/name', { method: 'POST', body: { influencer_id: live.influencerId, name } }); track('v3_name_saved'); } catch (_) {} }
+          ui.close(); resolve(getAuth());
+        };
+        go.addEventListener('click', save);
+        field.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+        nameBox.replaceChildren(el('label', { text: 'Mee peru' }), field, go);
+        nameBox.hidden = false;
+        setTimeout(() => field.focus(), 50);
       };
 
       if (!phoneOnly) loadScript('https://accounts.google.com/gsi/client').then(() => {
@@ -511,6 +534,13 @@
   // { bookingId, topup } once paid, null when there is nothing to finish.
   async function finishLinkPayment({ onChecking } = {}) {
     const href = location.href;
+    // A guest payment carried over from an in-app browser (Instagram) to
+    // Chrome: remember its claim here so this browser can book it.
+    try {
+      const q = new URLSearchParams(location.search);
+      const cl = q.get('claim'), lid = q.get('razorpay_payment_link_id');
+      if (cl && lid && !payList().some(x => x.link_id === lid)) paySave({ link_id: lid, claim: cl, id, kind: 'new', minutes: Number(q.get('minutes')) || undefined, t: Date.now() });
+    } catch (_) {}
     const m = href.match(/razorpay_payment_link_id=(plink_[A-Za-z0-9]+)/);
     const returned = !!m || /[?&]plink=1/.test(href);
     const topup = /[?&]topup=1/.test(href);
@@ -520,8 +550,11 @@
       const guestLink = payList().some(x => x.id === id && x.claim && (!m || x.link_id === m[1]));
       if (!(returned && paidReturn && guestLink)) return null;
       track('guest_paid_sign_in_prompt');
+      const entry = payList().find(x => x.id === id && x.claim && (!m || x.link_id === m[1]));
+      const chromeUrl = entry ? `${location.origin}/checkout.html?id=${encodeURIComponent(id)}&plink=1&razorpay_payment_link_id=${encodeURIComponent(entry.link_id)}&razorpay_payment_link_status=paid&claim=${encodeURIComponent(entry.claim)}${entry.minutes ? `&minutes=${entry.minutes}` : ''}` : null;
       try {
-        await signIn({ title: 'Payment received ✓', sub: `Log in to start your call with ${person.name.split(' ')[0]}. Your payment is saved to this account.` });
+        await signIn({ title: 'Payment received ✓', sub: `Log in to start your call with ${person.name.split(' ')[0]}. Your payment is saved to this account.`,
+          v3: !!(live && live.flowV3), paid: entry && entry.value ? `₹${entry.value} andindi ✓` : 'Payment andindi ✓', chromeUrl });
       } catch (e) {
         throw Object.assign(new Error('Your payment is safe. Log in with the button below to start your call.'), { quiet: false });
       }

@@ -46,6 +46,20 @@ window.PARASOCIALS_LIVE = {
     'sreemukhi': {
       influencerId: 'sreemukhi',
       keepsake: true,  // after-call note from relationship memory
+      // Flow v3 (flowv3.js): pick a role instead of minutes, pay first and
+      // sign in after, she "rings" you, a phone-call screen, a 30-second
+      // stay-longer card and her voice-note card after the call.
+      flowV3: true,
+      roles: [
+        { m: 30, e: '👭', name: 'Ee sayantram mee akka', cta: 'Sreemukhi ni ee sayantram mee akka chesukondi', line: 'Ee sayantram motham nenu nee akkani. Edaina cheppu!' },
+        { m: 20, e: '🍲', name: 'Foodie partner', cta: 'Sreemukhi ni mee foodie partner chesukondi', line: 'Biryani naa? Pakodi naa? Food ante nannu aapaleru!' },
+        { m: 15, e: '💪', name: 'Confidence coach', cta: 'Sreemukhi ni mee confidence coach chesukondi', line: 'Bhayam pakkana pettu, neelo star ni bayataku teeddam!' },
+        { m: 10, e: '💛', name: 'Best friend', cta: 'Sreemukhi ni mee best friend chesukondi', line: 'Best friend ante edaina cheppochu. Nenu ready!', best: true },
+        { m: 5, e: '👗', name: 'Fashion advisor', cta: 'Sreemukhi ni mee fashion advisor chesukondi', line: 'Em vesukovalo confusion aa? Nenu chepta kada!' },
+        { m: 3, e: '🤭', name: 'Muchatla friend', cta: 'Sreemukhi ni mee muchatla friend chesukondi', line: 'Raa raa, muchatlu pettukundam… latest enti?' },
+        { m: 1, e: '🎉', name: 'Hype girl', cta: 'Sreemukhi ni mee hype girl chesukondi', line: 'Okka nimishama? Sare, full energy ichi pampista!' },
+      ],
+      roleClips: 'assets/audio/sreemukhi/role-{m}.mp3',
       color: '#ff5fa2',
       tagline: 'Anchor · Actor · Your loudest cheerleader',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'हिन्दी' }],

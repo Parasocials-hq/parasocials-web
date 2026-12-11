@@ -51,6 +51,19 @@
     who, ideas, controls);
   root.append(callView);
   document.body.classList.add('in-call');
+  // Flow v3: a plain phone call. Name + count-up timer on top, one big
+  // speaking / listening / thinking state, no suggestion chips.
+  const V3 = !!(live.flowV3 && window.PSV3);
+  const v3 = V3 ? window.PSV3.callWidgets(first) : null;
+  if (V3) {
+    document.body.classList.add('v3');
+    callView.classList.add('v3');
+    callView.append(v3.top, v3.state);
+    callView.dataset.mode = 'listening';
+    const lbls = controls.querySelectorAll('.ctl-label'); if (lbls[1]) lbls[1].textContent = 'Cut cheyandi';
+  }
+  let heardVoice = false, lastVoiceAt = 0, thinkingSince = 0;
+  function v3mode(mode) { if (V3 && callView.dataset.mode !== mode) { callView.dataset.mode = mode; if (mode === 'thinking') thinkingSince = performance.now(); } }
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = '#171D14';
 
@@ -84,7 +97,7 @@
   // ── call state ──────────────────────────────────────────────────────
   let ws = null, ctx = null, micStream = null, worklet = null, gain = null;
   let ended = false, connected = false, starting = false, timerId = null, endsAt = 0, startedAt = 0, endedAt = 0;
-  let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false;
+  let muted = false, mutedForPay = false, paying = false, topupOpen = null, topupOffered = false, buyTopup = () => {};
   let agentSpeaking = false, playUntil = 0, sources = [], quietUntil = 0, connectAt = 0, endCause = null;
   const PLAY_CUSHION = 0.2; // seconds of audio held before playing resumes
   const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -92,6 +105,7 @@
 
   function setState(text) { stateText.textContent = text; }
   function setSpeaking(on) {
+    if (V3) { if (on) heardVoice = false; v3mode(on ? 'speaking' : 'listening'); }
     callView.classList.toggle('speaking', on);
     callView.classList.toggle('listening', !on && connected);
     setState(on ? `${first} is talking` : (muted ? 'Muted' : 'Listening'));
@@ -159,7 +173,18 @@
     const left = secsLeft();
     timeEl.textContent = fmt(left);
     timer.classList.toggle('low', left <= 30);
-    if (left <= 15 && left > 0 && !topupOffered && !paying) { topupOffered = true; offerTopup(); }
+    if (V3) {
+      v3.up.textContent = fmt(Math.max(0, Math.round((Date.now() - startedAt) / 1000)));
+      v3.left.textContent = left > 60 ? `${Math.ceil(left / 60)} min migilayi` : `${left} sec migilayi`;
+      callView.classList.toggle('low', left <= 30);
+      const playing = agentSpeaking || (ctx && playUntil > ctx.currentTime + 0.05);
+      if (connected && !playing) {
+        const quiet = performance.now() - lastVoiceAt;
+        if (heardVoice && quiet > 700 && !muted) v3mode('thinking'); else v3mode('listening');
+        if (callView.dataset.mode === 'thinking' && performance.now() - thinkingSince > 9000) { heardVoice = false; v3mode('listening'); }
+      }
+      if (left <= 30 && left > 3 && !topupOffered && !paying) { topupOffered = true; showAsk(); }
+    } else if (left <= 15 && left > 0 && !topupOffered && !paying) { topupOffered = true; offerTopup(); }
     if (topupOpen) topupOpen.querySelector('.countdown').textContent = paying ? 'Your call is on hold while you pay' : `${left}s left`;
     if (left <= 0 && !paying && Date.now() - endsAt > 6000) { endCause = 'time_up'; finish('done'); }
   }
@@ -180,14 +205,29 @@
     topupOpen = ui.sheet;
     track('topup_offered', { seconds_left: secsLeft() });
     tick();
-
+    function buy(p) { ui.close(); return buyTopup(p); }
+  }
+  // v3: the 30-second "stay a little longer?" card (she asks at the same time).
+  let askEl = null;
+  function showAsk() {
+    if (askEl || ended || !booking) return;
+    const prices = (LIVE.topups || [5]).map(m => LIVE.packages.find(p => p.minutes === m)).filter(Boolean);
+    askEl = window.PSV3.askCard({
+      prices,
+      onAdd: p => { hideAsk(); buyTopup(p); },
+      onBye: () => { track('v3_extend_declined'); send({ type: 'decline' }); hideAsk(); endsAt = Math.min(endsAt, Date.now() + 14000); },
+    });
+    callView.append(askEl); callView.classList.add('asking');
+    track('topup_offered', { seconds_left: secsLeft(), ui: 'v3' });
+  }
+  function hideAsk() { if (askEl) { askEl.remove(); askEl = null; } callView.classList.remove('asking'); }
+  {
     async function buy(p) {
       if (paying) return;
       paying = true;
       send({ type: 'hold' });
       mutedForPay = !muted; if (mutedForPay) setMuted(true);
       stopPlayback();
-      ui.close();
       try {
         await pay(p.minutes, { extendBookingId: booking.id });
         send({ type: 'extended' });
@@ -202,6 +242,7 @@
         if (secsLeft() <= 0) setTimeout(() => { if (!paying && secsLeft() <= 0) finish('done'); }, 4000);
       }
     }
+    buyTopup = buy;
   }
 
   // ── start: runs on its own; a tap is only asked for when the browser
@@ -304,7 +345,7 @@
     setTimeout(() => { if (!connected && !ended) endCause = 'connect_timeout'; if (!connected && !ended) finish('The call couldn’t connect. Check your internet and try again.'); }, 20000);
     ws.binaryType = 'arraybuffer';
     const silence = new Int16Array(320).buffer;
-    const init = { token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: true };
+    const init = { token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: !V3 };
     ws.onopen = () => ws.send(JSON.stringify(init));
 
     worklet.port.onmessage = ({ data }) => {
@@ -314,6 +355,7 @@
       // a tap on the call buttons is a loud thump right at the mic, so the
       // moment after one never counts as the caller talking.
       const loud = !muted && isBargeIn(data);
+      if (V3 && !talking && !muted && data.rms > Math.max(0.03, floorLevel * 3) && data.pitch > 0.5) { heardVoice = true; lastVoiceAt = performance.now(); }
       if (talking && loud && performance.now() > quietUntil) {
         stopPlayback(); agentSpeaking = false; setSpeaking(false); send({ type: 'interrupt' });
         stats.interruptions++;
@@ -345,11 +387,12 @@
           break;
         }
         case 'interrupt_ack': stopPlayback(); break;
+        case 'extend_offer': if (V3 && !paying) { topupOffered = true; showAsk(); } break;
         case 'suggestions':
           if (Array.isArray(m.items) && m.items.length) { chipSource = 'live'; setChips(m.items); }
           break;
         case 'time_update':
-          if (typeof m.remaining_seconds === 'number') { endsAt = Date.now() + m.remaining_seconds * 1000; if (m.remaining_seconds > 30) topupOffered = false; tick(); }
+          if (typeof m.remaining_seconds === 'number') { endsAt = Date.now() + m.remaining_seconds * 1000; if (m.remaining_seconds > 30) { topupOffered = false; if (V3) hideAsk(); } tick(); }
           break;
         case 'timeout': if (!paying) { endCause = 'time_up'; finish('done'); } break;
         case 'ended': endCause = 'server_ended'; finish(m.message || 'The call ended.'); break;
@@ -361,10 +404,17 @@
   }
   // Reached with Back/Forward: wait for a tap rather than starting a call
   // (and spending minutes) the moment the page shows.
-  if (arrivedByHistory()) bookingReady.then(b => { if (b) needTap(`Tap to start your call with ${first}`); });
+  if (V3) bookingReady.then(b => {
+    if (!b) return;
+    const paid = new URLSearchParams(location.search).get('paid') === '1';
+    window.PSV3.precall({ paid, first, photo: `assets/${person.photo}`,
+      onAnswer: () => start(true),
+      onLater: () => { toast(window.PSV3.CP.savedLater, 'info', 4000); setTimeout(() => location.replace(`/${id}`), 1200); } });
+  });
+  else if (arrivedByHistory()) bookingReady.then(b => { if (b) needTap(`Tap to start your call with ${first}`); });
   else start(false);
   // Same when the page comes back from the back-forward cache.
-  window.addEventListener('pageshow', e => { if (e.persisted && !connected && !ended) needTap(`Tap to start your call with ${first}`); });
+  window.addEventListener('pageshow', e => { if (e.persisted && !connected && !ended && !V3) needTap(`Tap to start your call with ${first}`); });
 
   function setMuted(on) {
     muted = on;
@@ -406,6 +456,15 @@
     const testCall = !error && connected && live.scorecard && window.PSScore && booking &&
       (live.scorecardMinutes || [3, 5]).includes(Number(booking.duration_minutes));
     if (testCall) { showAfter(null, true, true); window.PSScore.waitAndOpen(Date.now()); return; }
+    if (V3 && !error && connected) {
+      window.PSV3.stopRing(); hideAsk();
+      const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.content = '#171D14';
+      callView.remove();
+      window.PSV3.after({ live, person, api, apiBase: LIVE.apiBase, language, talkedSecs: Math.max(0, Math.round((endedAt - startedAt) / 1000)),
+        onAgain: () => { activeBooking().then(b => { location.href = b && b.remaining_seconds > 20 ? `./call.html?id=${encodeURIComponent(id)}&booking=${b.id}` : `./checkout.html?id=${encodeURIComponent(id)}`; }).catch(() => { location.href = `./checkout.html?id=${encodeURIComponent(id)}`; }); },
+        ratingSend: rating => { const a = getAuth(); track('rating_submitted', { rating, ui: 'v3' }); api('/feedback', { method: 'POST', auth: false, body: { user_id: (a && a.userId) || 0, influencer_id: live.influencerId, rating } }).catch(() => {}); } });
+      return;
+    }
     if (!error && connected && window.PSShare) offerShare();
     else showAfter(error, connected);
   }
