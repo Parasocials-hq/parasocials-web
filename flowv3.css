@@ -201,3 +201,4 @@ body.v3m .cta { background: #171D14; color: #C9ED42; font-size: 16px; display: f
 body.v3m .cta svg { width: 20px; height: 20px; flex: none; }
 body.v3m .cta.yay { box-shadow: 0 0 0 8px rgba(201,237,66,.35); }
 body.v3m .resume { background: #fff; color: #171D14; border: 1px solid #e9e4d6; }
+.v3m-signin { display: block; margin: 16px auto 0; background: none; border: 0; font: 600 13.5px 'DM Sans', sans-serif; color: #171D14; cursor: pointer; }

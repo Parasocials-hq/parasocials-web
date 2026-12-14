@@ -59,6 +59,19 @@
   });
 
   const cta = el('button', { class: 'cta', type: 'button' });
+  // Already have talk time (paid earlier or given access)? Sign in here; the
+  // call opens by itself when the account has minutes left.
+  const haveTime = V3 && !getAuth() ? el('button', { class: 'v3m-signin', type: 'button' }, 'Already have talk time? ', el('u', { text: 'Sign in' })) : null;
+  if (haveTime) haveTime.addEventListener('click', async () => {
+    track('pricing_signin_click');
+    try {
+      await signIn({ title: 'Sign in', sub: 'Use the same Google account or email you used before.' });
+      haveTime.remove();
+      const b = await activeBooking().catch(() => null);
+      if (b) goToBooking(b, 'pricing_sign_in', true);
+      else toast(`No talk time on this account yet. Pick a mode to talk to ${first}.`, 'info', 6000);
+    } catch (e) { if (!e.quiet) toast(e.message, 'error', 6000); }
+  });
 
   if (V3) {
     root.classList.add('v3p');
@@ -73,6 +86,7 @@
         el('h1', { class: 'h' }, `Make ${first}`, el('br'), 'your…')),
       resume,
       el('div', { class: 'v3m-grid', role: 'radiogroup', 'aria-label': 'Choose a mode' }, cards),
+      haveTime,
       el('p', { class: 'v3m-trust', text: `AI voice, made with ${first}’s permission` }));
   } else root.append(...[
     el('div', { class: 'topbar' },

@@ -39,6 +39,10 @@
     {
       "source": "/hebah",
       "destination": "/hebah-patel.html"
+    },
+    {
+      "source": "/signin",
+      "destination": "/signin.html"
     }
   ],
   "redirects": [
