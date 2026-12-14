@@ -190,9 +190,9 @@ body.v3m .v3p .topbar .icon-btn { color: #171D14; background: #fff; border: 1px 
 .v3-mode:active { transform: scale(.97); }
 .v3-mode .em { font-size: 22px; line-height: 1; }
 .v3-mode .tag + .em { margin-top: 6px; }
-.v3-mode b { font: 800 16px/1.12 'Bricolage Grotesque', 'Space Grotesk', sans-serif; margin-top: auto; padding-top: 8px; }
+.v3-mode b { font: 700 16px/1.12 'Bricolage', 'Space Grotesk', sans-serif; letter-spacing: -.01em; margin-top: auto; padding-top: 8px; }
 .v3-mode small { font: 600 13.5px 'DM Sans', sans-serif; color: #7a7e70; margin-top: 3px; }
-.v3-mode small strong { font: 800 15px 'Bricolage Grotesque', 'Space Grotesk', sans-serif; color: #171D14; }
+.v3-mode small strong { font: 700 15px 'Bricolage', 'Space Grotesk', sans-serif; color: #171D14; }
 .v3-mode[aria-checked="true"] { border-color: #171D14; background: #fbfdf0; box-shadow: 0 8px 20px rgba(23,29,20,.12); }
 .v3-mode .tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font: 700 10px 'DM Sans', sans-serif; background: #C9ED42; color: #171D14; padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
 .v3m-trust { text-align: center; margin: 18px 0 0; font-size: 11.5px; color: #7a7e70; }
