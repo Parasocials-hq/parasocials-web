@@ -177,3 +177,27 @@ body.v3-after { background: radial-gradient(120% 70% at 50% 20%, #2c3524, #171D1
 .v3a .rate .faces button { font-size: 22px; opacity: .55; transition: transform .15s, opacity .15s; }
 .v3a .rate .faces button.on { opacity: 1; transform: scale(1.25); }
 .v3a .thanks { font-size: 12.5px; opacity: .8; min-height: 18px; margin-top: 6px; }
+
+/* ── pricing modes ("Make Sreemukhi your…"), light page, 2026-12-14 ── */
+body.v3.v3m { background: #F5F2E8; color: #171D14; }
+body.v3m .page { color: #171D14; }
+body.v3m .v3p .topbar .icon-btn { color: #171D14; background: #fff; border: 1px solid #e9e4d6; }
+.v3m-head { display: flex; align-items: center; gap: 14px; margin: 18px 0 18px; }
+.v3m-head img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 2.5px solid #C9ED42; flex: none; }
+.v3m-head h1 { margin: 0; font-size: 29px; line-height: 1.02; letter-spacing: -.015em; color: #171D14; }
+.v3m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v3-mode { position: relative; background: #fff; color: #171D14; border-radius: 20px; padding: 14px 14px 13px; min-height: 100px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; border: 2px solid transparent; font: inherit; cursor: pointer; transition: transform .12s, box-shadow .15s; }
+.v3-mode:active { transform: scale(.97); }
+.v3-mode .em { font-size: 22px; line-height: 1; }
+.v3-mode .tag + .em { margin-top: 6px; }
+.v3-mode b { font: 800 16px/1.12 'Bricolage Grotesque', 'Space Grotesk', sans-serif; margin-top: auto; padding-top: 8px; }
+.v3-mode small { font: 600 13.5px 'DM Sans', sans-serif; color: #7a7e70; margin-top: 3px; }
+.v3-mode small strong { font: 800 15px 'Bricolage Grotesque', 'Space Grotesk', sans-serif; color: #171D14; }
+.v3-mode[aria-checked="true"] { border-color: #171D14; background: #fbfdf0; box-shadow: 0 8px 20px rgba(23,29,20,.12); }
+.v3-mode .tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font: 700 10px 'DM Sans', sans-serif; background: #C9ED42; color: #171D14; padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+.v3m-trust { text-align: center; margin: 18px 0 0; font-size: 11.5px; color: #7a7e70; }
+body.v3m .dock { background: linear-gradient(to top, #F5F2E8 70%, transparent); }
+body.v3m .cta { background: #171D14; color: #C9ED42; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+body.v3m .cta svg { width: 20px; height: 20px; flex: none; }
+body.v3m .cta.yay { box-shadow: 0 0 0 8px rgba(201,237,66,.35); }
+body.v3m .resume { background: #fff; color: #171D14; border: 1px solid #e9e4d6; }

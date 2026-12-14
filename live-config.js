@@ -50,16 +50,18 @@ window.PARASOCIALS_LIVE = {
       // sign in after, she "rings" you, a phone-call screen, a 30-second
       // stay-longer card and her voice-note card after the call.
       flowV3: true,
+      // Pricing modes, highest price first ("Make Sreemukhi your…"). The
+      // backend picks the matching opener from the booked minutes
+      // (sreemukhi_persona.py STICKINESS roles).
       roles: [
-        { m: 30, e: '👭', name: 'Ee sayantram mee akka', cta: 'Sreemukhi ni ee sayantram mee akka chesukondi', line: 'Ee sayantram motham nenu nee akkani. Edaina cheppu!' },
-        { m: 20, e: '🍲', name: 'Foodie partner', cta: 'Sreemukhi ni mee foodie partner chesukondi', line: 'Biryani naa? Pakodi naa? Food ante nannu aapaleru!' },
-        { m: 15, e: '💪', name: 'Confidence coach', cta: 'Sreemukhi ni mee confidence coach chesukondi', line: 'Bhayam pakkana pettu, neelo star ni bayataku teeddam!' },
-        { m: 10, e: '💛', name: 'Best friend', cta: 'Sreemukhi ni mee best friend chesukondi', line: 'Best friend ante edaina cheppochu. Nenu ready!', best: true },
-        { m: 5, e: '👗', name: 'Fashion advisor', cta: 'Sreemukhi ni mee fashion advisor chesukondi', line: 'Em vesukovalo confusion aa? Nenu chepta kada!' },
-        { m: 3, e: '🤭', name: 'Muchatla friend', cta: 'Sreemukhi ni mee muchatla friend chesukondi', line: 'Raa raa, muchatlu pettukundam… latest enti?' },
-        { m: 1, e: '🎉', name: 'Hype girl', cta: 'Sreemukhi ni mee hype girl chesukondi', line: 'Okka nimishama? Sare, full energy ichi pampista!' },
+        { m: 20, e: '🌙', name: 'Late Evening Talks', cta: 'Late evening talks with her' },
+        { m: 15, e: '🍵', name: 'Gossip Partner', cta: 'Make her my Gossip Partner' },
+        { m: 10, e: '🫶', name: 'Muchatlu Friend', cta: 'Make her my Muchatlu Friend' },
+        { m: 5, e: '💞', name: 'Life Companion', cta: 'Make her my Life Companion' },
+        { m: 3, e: '💘', name: 'Love Guru', cta: 'Make her my Love Guru', tag: 'Sreemukhi’s choice' },
+        { m: 1, e: '👋', name: 'Just 😉', cta: 'Just say hi to her' },
       ],
-      roleClips: 'assets/audio/sreemukhi/role-{m}.mp3',
+      defaultMinutes: 3,
       color: '#ff5fa2',
       tagline: 'Anchor · Actor · Your loudest cheerleader',
       languages: [{ code: 'te', name: 'తెలుగు' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'हिन्दी' }],

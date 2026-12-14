@@ -33,17 +33,15 @@
     : null;
 
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
-  const bubble = V3 ? el('p', { text: pkg.role.line }) : null;
-  const bubbleEq = V3 ? el('span', { class: 'v3-eq still', html: '<i></i><i></i><i></i><i></i><i></i>' }) : null;
+  // Flow v3 mode cards: emoji, mode name, "₹59 · 3 min", optional tag.
   const cards = V3 ? PACKS.map(p => {
-    const b = el('button', { class: 'v3-role', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.role.name}, ${p.minutes} minutes, ₹${p.price}` },
+    const b = el('button', { class: 'v3-mode', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.role.name}, ₹${p.price}, ${p.minutes} minutes` },
+      p.role.tag ? el('span', { class: 'tag', 'aria-hidden': 'true', text: `⭐ ${p.role.tag}` }) : null,
       el('span', { class: 'em', 'aria-hidden': 'true', text: p.role.e }),
-      el('span', { 'aria-hidden': 'true' }, el('b', { text: p.role.name }), el('small', { text: `${p.minutes} min · ₹${p.price}` })),
-      p.role.best ? el('span', { class: 'badge', text: 'Best choice' }) : null);
+      el('b', { 'aria-hidden': 'true', text: p.role.name }),
+      el('small', { 'aria-hidden': 'true' }, el('strong', { text: `₹${p.price}` }), ` · ${p.minutes} min`));
     b.addEventListener('click', () => {
       pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint();
-      bubble.textContent = p.role.line;
-      window.PSV3.playClip((live.roleClips || '').replace('{m}', p.minutes), on => bubbleEq.classList.toggle('still', !on));
       track('package_selected', { minutes: p.minutes, value: p.price, currency: 'INR', role: p.role.name });
     });
     return b;
@@ -64,18 +62,18 @@
 
   if (V3) {
     root.classList.add('v3p');
-    document.body.prepend(window.PSV3.background());
+    document.body.classList.add('v3m');
     root.append(
       el('div', { class: 'topbar' },
         el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); goBack(`/${id}`); } }, icon('back')),
-        el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-dark.svg', alt: 'parasocials' })),
+        el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })),
         el('span', { class: 'topbar-gap' })),
-      el('div', { class: 'v3-head' },
-        el('div', { class: 'v3-ava' }, el('img', { src: `assets/${person.photo}`, alt: '' })),
-        el('div', { class: 'v3-bubble' }, el('div', { class: 'who' }, bubbleEq, document.createTextNode(first.toUpperCase())), bubble)),
-      el('h1', { class: 'h', text: `${first} meeku em avvali?` }),
+      el('div', { class: 'v3m-head' },
+        el('img', { src: `assets/${person.photo}`, alt: '' }),
+        el('h1', { class: 'h' }, `Make ${first}`, el('br'), 'your…')),
       resume,
-      el('div', { class: 'v3-roles', role: 'radiogroup', 'aria-label': 'Choose a role' }, cards));
+      el('div', { class: 'v3m-grid', role: 'radiogroup', 'aria-label': 'Choose a mode' }, cards),
+      el('p', { class: 'v3m-trust', text: `AI voice, made with ${first}’s permission` }));
   } else root.append(...[
     el('div', { class: 'topbar' },
       el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); goBack(`/${id}`); } }, icon('back')),
@@ -91,7 +89,7 @@
   document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta)));
 
   function paint() {
-    if (V3) cta.replaceChildren(document.createTextNode(busy ? busyText : pkg.role.cta));
+    if (V3) cta.replaceChildren(...(busy ? [document.createTextNode(busyText)] : [icon('phone'), document.createTextNode(`${pkg.role.cta} · ₹${pkg.price}`)]));
     else cta.replaceChildren(icon('phone'), document.createTextNode(busy ? busyText : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
     cta.disabled = busy;
   }
