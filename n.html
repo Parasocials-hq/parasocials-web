@@ -67,6 +67,13 @@ a.go svg{width:22px;height:22px}
   if (!token) { noteEl.textContent = ''; return; }
   fetch(API + '/keepsake/' + token).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (n) {
     noteEl.textContent = '“' + n.note + '”';
+    var LBL = { birthday: '🎂 BIRTHDAY WISH FROM SREEMUKHI', roast: '🔥 SREEMUKHI ROASTS', message: '💌 A MESSAGE VIA SREEMUKHI' };
+    if (n.kind && LBL[n.kind]) {
+      document.querySelector('.ph .lbl').textContent = LBL[n.kind];
+      var go = document.querySelector('a.go'); go.lastChild.textContent = 'Send one to your friend'; go.href = '/wish';
+      document.querySelector('main h1').textContent = 'Make one for your friend';
+      document.querySelector('p.sub').textContent = 'Birthday wish, roast or your own message, in her AI voice.';
+    }
     if (!n.has_audio) return;
     var a = new Audio(API + '/keepsake/' + token + '/audio');
     var vn = document.getElementById('vn'), btn = document.getElementById('play'), wv = document.getElementById('wv'), tm = document.getElementById('tm');
@@ -74,7 +81,7 @@ a.go svg{width:22px;height:22px}
     for (var i = 0; i < 28; i++) { seed = (seed * 9301 + 49297) % 233280; var b = document.createElement('i'); b.style.height = (5 + (seed / 233280) * 15).toFixed(0) + 'px'; wv.appendChild(b); }
     var bars = wv.children;
     btn.innerHTML = PLAY; vn.hidden = false;
-    a.addEventListener('loadedmetadata', function () { if (isFinite(a.duration)) tm.textContent = '0:' + String(Math.round(a.duration)).padStart(2, '0'); });
+    a.addEventListener('loadedmetadata', function () { if (isFinite(a.duration)) tm.textContent = Math.floor(a.duration / 60) + ':' + String(Math.round(a.duration % 60)).padStart(2, '0'); });
     a.addEventListener('timeupdate', function () { var p = a.duration ? a.currentTime / a.duration : 0; for (var j = 0; j < bars.length; j++) bars[j].className = j / bars.length < p ? 'on' : ''; });
     a.addEventListener('ended', function () { btn.innerHTML = PLAY; });
     btn.addEventListener('click', function () { if (a.paused) { a.play(); btn.innerHTML = PAUSE; try { psTrack('note_page_play'); } catch (e) {} } else { a.pause(); btn.innerHTML = PLAY; } });

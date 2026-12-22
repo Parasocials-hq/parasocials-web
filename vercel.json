@@ -41,6 +41,10 @@
       "destination": "/hebah-patel.html"
     },
     {
+      "source": "/wish",
+      "destination": "/wish.html"
+    },
+    {
       "source": "/signin",
       "destination": "/signin.html"
     }

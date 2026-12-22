@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/analytics.js?v=20261206a"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F2E8">
+<title>Send a wish · Parasocials</title>
+<meta name="description" content="A birthday wish, a roast or your own message, in Sreemukhi's AI voice. Send it to your friends.">
+<meta property="og:title" content="A wish in Sreemukhi's AI voice 🎁">
+<meta property="og:description" content="Birthday wish, roast my friend, or your own message. Made with her permission.">
+<meta property="og:image" content="https://www.parasocials.co/assets/og/sreemukhi.jpg">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
+body{min-height:100dvh;background:#F5F2E8;color:#171D14;font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(460px,100%);margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;height:44px}
+.back{width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid #e9e4d6;display:grid;place-items:center;color:#171D14;text-decoration:none}
+.back svg{width:18px;height:18px}
+.top img{height:22px}.gap40{width:40px}
+.head{display:flex;align-items:center;gap:14px;margin:18px 0 6px}
+.head img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:2.5px solid #C9ED42;flex:none}
+h1{font-family:'Space Grotesk',sans-serif;font-size:28px;line-height:1.05;margin:0;letter-spacing:-.015em}
+p.lead{margin:10px 0 18px;color:#4b4f43;font-size:15px;line-height:1.45}
+.kinds{display:grid;gap:10px}
+.kind{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid #e9e4d6;border-radius:18px;padding:14px;font:inherit;color:inherit;cursor:pointer}
+.kind[aria-checked=true]{border-color:#171D14;box-shadow:0 0 0 3px #C9ED42}
+.kind .em{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:#F5F2E8;border-radius:14px;flex:none}
+.kind b{display:block;font-size:16px}.kind small{display:block;color:#6b6f62;font-size:13px;margin-top:2px}
+.kind .pr{margin-left:auto;font-weight:700;font-size:16px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+label small{font-weight:400;color:#7a7e70}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:1.5px solid #e2dccb;background:#fff;color:#171D14}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#171D14}
+.count{text-align:right;font-size:12px;color:#7a7e70;margin-top:4px}
+.err{background:#fff1ee;color:#8a2a17;border:1px solid #f3c9bf;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px}
+.dock{position:sticky;bottom:0;margin-top:auto;padding-top:18px;background:linear-gradient(to top,#F5F2E8 75%,transparent)}
+.cta{width:100%;height:58px;border-radius:99px;border:0;background:#171D14;color:#C9ED42;font:700 16.5px 'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.cta[disabled]{opacity:.55;cursor:default}
+.fine{text-align:center;font-size:11.5px;color:#7a7e70;margin:12px 0 0}
+.busy{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:40px;gap:14px}
+.ring{width:64px;height:64px;border-radius:50%;border:5px solid #e2dccb;border-top-color:#171D14;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{margin:16px auto 0;width:min(330px,100%);border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 18px 40px rgba(23,29,20,.18);transform:rotate(-1.2deg)}
+.ph{height:220px;position:relative;background:url(/assets/creators/sreemukhi.jpg) 50% 14%/cover}
+.ph:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(23,29,20,.85))}
+.ph .lbl{position:absolute;left:16px;bottom:12px;color:#fff;font:700 11px 'DM Sans';letter-spacing:.06em;z-index:1}
+.ai{position:absolute;top:12px;right:12px;z-index:1;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.bd{padding:14px 16px 16px}
+.vn{display:flex;align-items:center;gap:10px;background:#171D14;color:#fff;border-radius:999px;padding:6px 14px 6px 6px}
+.vn button{width:38px;height:38px;border-radius:50%;border:0;background:#C9ED42;color:#171D14;display:grid;place-items:center;cursor:pointer}
+.vn svg{width:15px;height:15px}
+.wv{flex:1;display:flex;gap:3px;align-items:center;height:20px;overflow:hidden}
+.wv i{display:block;width:3px;border-radius:3px;background:rgba(255,255,255,.8)}.wv i.on{background:#C9ED42}
+.tm{font:600 11.5px 'DM Sans';opacity:.8}
+.note{font-size:14px;line-height:1.5;margin:12px 0 0;max-height:9.5em;overflow:auto}
+.share{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.share a,.share button{height:52px;border-radius:99px;border:1.5px solid #171D14;background:#fff;color:#171D14;font:700 15px 'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.share .wa{grid-column:1/-1;background:#25D366;border-color:#25D366;color:#fff}
+.again{display:block;text-align:center;margin:18px 0 0;color:#171D14;font-weight:600}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#171D14;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px}
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="top">
+    <a class="back" href="/sreemukhi" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <img src="/assets/brand/logo-light.svg" alt="parasocials">
+    <span class="gap40"></span>
+  </div>
+  <div id="view"></div>
+</main>
+<script src="/live-config.js?v=20261222b"></script>
+<script src="/wish.js?v=20261222a"></script>
+</body>
+</html>

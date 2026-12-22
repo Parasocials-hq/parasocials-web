@@ -61,6 +61,12 @@ window.PARASOCIALS_LIVE = {
         { m: 3, e: '💘', name: 'Love Guru', cta: 'Make her my Love Guru', tag: 'Sreemukhi’s choice' },
         { m: 1, e: '👋', name: 'Just 😉', cta: 'Just say hi to her' },
       ],
+      // Wishes (wish.html + backend wishes.py): paid voice-note cards to share.
+      wishes: [
+        { kind: 'birthday', e: '🎂', name: 'Birthday Wish', price: 19, blurb: 'She wishes your friend, TV-show style' },
+        { kind: 'roast', e: '🔥', name: 'Roast My Friend', price: 59, blurb: 'About a minute of her roasting them' },
+        { kind: 'message', e: '💌', name: 'Personalised Message', price: 59, blurb: 'Your words, in her voice' },
+      ],
       defaultMinutes: 3,
       color: '#ff5fa2',
       tagline: 'Anchor · Actor · Your loudest cheerleader',

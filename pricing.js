@@ -86,6 +86,10 @@
         el('h1', { class: 'h' }, `Make ${first}`, el('br'), 'your…')),
       resume,
       el('div', { class: 'v3m-grid', role: 'radiogroup', 'aria-label': 'Choose a mode' }, cards),
+      (live.wishes || []).length ? el('div', { class: 'v3m-wishes' },
+        el('p', { class: 'v3m-wl', text: `🎁 Or send a wish in ${first}’s voice` }),
+        el('div', { class: 'v3m-wrow' }, live.wishes.map(w => el('a', { class: 'v3m-wish', href: `/wish?k=${w.kind}`, onclick: () => track('wish_entry_click', { kind: w.kind }) },
+          el('span', { class: 'em', 'aria-hidden': 'true', text: w.e }), el('b', { text: w.name }), el('small', { text: `₹${w.price}` }))))) : null,
       haveTime,
       el('p', { class: 'v3m-trust', text: `AI voice, made with ${first}’s permission` }));
   } else root.append(...[
