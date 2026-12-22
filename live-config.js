@@ -54,7 +54,7 @@ window.PARASOCIALS_LIVE = {
       // backend picks the matching opener from the booked minutes
       // (sreemukhi_persona.py STICKINESS roles).
       roles: [
-        { m: 20, e: '🌙', name: 'Late Evening Talks', cta: 'Late evening talks with her' },
+        { m: 20, e: '🌙', name: 'Evening Talks', cta: 'Evening talks with her' },
         { m: 15, e: '🍵', name: 'Gossip Partner', cta: 'Make her my Gossip Partner' },
         { m: 10, e: '🫶', name: 'Muchatlu Friend', cta: 'Make her my Muchatlu Friend' },
         { m: 5, e: '💞', name: 'Life Companion', cta: 'Make her my Life Companion' },
