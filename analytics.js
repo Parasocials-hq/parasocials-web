@@ -81,4 +81,176 @@
     if (/checkout\.html/.test(href)) window.psTrack('call_cta_click', { creator_id: creator || undefined, cta_text: (a.textContent || '').trim().slice(0, 40) });
     else if (creator) window.psTrack('creator_card_click', { creator_id: creator });
   }, true);
+
+  // ── Everything else, site-wide (2026-12-30) ──
+  // ui_click (every tap on a button/link/control), dead_click (taps on things
+  // that aren't controls), scroll_depth (10/25/50/75/90/100% of the page and of
+  // any scrolling panel), section_view + section_time (each section seen and
+  // for how long), field_focus/field_change (which field, never its value),
+  // media_play/pause/ended, copy, tab_hidden/tab_visible, js_error, and
+  // page_leave (active seconds, max scroll). Never sends typed text, URL query
+  // strings (payment claims live there) or anything inside [data-private].
+  const track = window.psTrack;
+  const path = location.pathname;
+  const clip = (s, n) => {
+    s = (s || '').replace(/\s+/g, ' ').trim();
+    if (/@|\d{6,}/.test(s)) return '(redacted)';           // looks like an email or phone
+    return s.slice(0, n || 60);
+  };
+  const isPrivate = el => !!(el.closest && el.closest('[data-private], input, textarea, [contenteditable="true"]'));
+  const labelOf = el => {
+    if (isPrivate(el) && !/^(button|submit|checkbox|radio)$/.test(el.type || '')) return '';
+    return clip(el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('alt') || el.innerText || el.textContent || el.value || '');
+  };
+  const sectionOf = el => {
+    const s = el.closest && el.closest('[data-track-section], section, article, header, footer, nav, main, dialog, aside');
+    if (!s) return '(page)';
+    return s.getAttribute('data-track-section') || s.id || (s.getAttribute('aria-label') ? clip(s.getAttribute('aria-label'), 40) : '') ||
+      (s.querySelector('h1,h2,h3') ? clip(s.querySelector('h1,h2,h3').textContent, 40) : '') || s.tagName.toLowerCase() + (s.classList[0] ? '.' + s.classList[0] : '');
+  };
+  const describe = el => ({
+    element: el.tagName.toLowerCase() + (el.type && el.tagName !== 'A' ? ':' + el.type : ''),
+    el_id: el.id || undefined,
+    el_class: (typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') || undefined,
+    section: sectionOf(el),
+    page_path: path,
+  });
+  const hrefInfo = a => {
+    try { const u = new URL(a.getAttribute('href'), location.href); return u.origin === location.origin ? u.pathname : u.host + u.pathname; } catch (_) { return undefined; }
+  };
+
+  // Clicks and taps
+  const CONTROL = 'a[href], button, [role="button"], [role="radio"], [role="tab"], [role="link"], [role="menuitem"], [role="switch"], [role="checkbox"], input, select, textarea, label, summary, [onclick], [data-track]';
+  let lastDead = 0;
+  document.addEventListener('click', e => {
+    try {
+      const t = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+      if (!t) return;
+      const c = t.closest(CONTROL);
+      const pos = { x_pct: Math.round(100 * e.clientX / Math.max(1, innerWidth)), y_pct: Math.round(100 * e.clientY / Math.max(1, innerHeight)) };
+      if (c) {
+        const p = { ...describe(c), ...pos, label: c.getAttribute('data-track') || labelOf(c) || undefined };
+        if (c.tagName === 'A') { p.link_to = hrefInfo(c); p.outbound = /^https?:/.test(c.getAttribute('href') || '') && !(c.href || '').startsWith(location.origin) ? 'yes' : 'no'; }
+        if (c.getAttribute('aria-checked') != null) p.state = c.getAttribute('aria-checked');
+        if (c.type === 'checkbox' || c.type === 'radio') p.state = String(c.checked);
+        track('ui_click', p);
+      } else if (Date.now() - lastDead > 400) {
+        lastDead = Date.now();
+        track('dead_click', { ...describe(t), ...pos, label: isPrivate(t) ? undefined : clip(t.textContent, 40) || undefined });
+      }
+    } catch (_) {}
+  }, true);
+
+  // Scroll depth: the page and every scrolling panel (sheets, modals, lists)
+  const MARKS = [10, 25, 50, 75, 90, 100];
+  const seen = new Map();               // container key → Set of marks sent
+  let maxPagePct = 0;
+  const pctOf = el => {
+    if (el === document || el === document.documentElement || el === document.body) {
+      const h = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
+      if (h <= innerHeight + 4) return null;   // one-screen page: nothing to scroll
+      return Math.min(100, Math.round(100 * (scrollY + innerHeight) / h));
+    }
+    if (el.scrollHeight <= el.clientHeight + 4) return null;
+    return Math.min(100, Math.round(100 * (el.scrollTop + el.clientHeight) / el.scrollHeight));
+  };
+  const checkScroll = el => {
+    const page = el === document || el === document.documentElement || el === document.body;
+    const pct = pctOf(el);
+    if (pct == null) return;
+    const key = page ? 'page' : (el.id || (typeof el.className === 'string' && el.className.trim().split(/\s+/)[0]) || el.tagName.toLowerCase());
+    if (page) maxPagePct = Math.max(maxPagePct, pct);
+    let s = seen.get(key); if (!s) seen.set(key, s = new Set());
+    MARKS.forEach(m => { if (pct >= m && !s.has(m)) { s.add(m); track('scroll_depth', { percent: m, scroller: key, page_path: path }); } });
+  };
+  let scrollQueued = new Set(), scrollFrame = 0;
+  document.addEventListener('scroll', e => {
+    scrollQueued.add(e.target);
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; scrollQueued.forEach(checkScroll); scrollQueued = new Set(); });
+  }, { capture: true, passive: true });
+
+  // Sections: seen (half visible) and seconds spent on each
+  const sectionStart = new Map(), sectionSeen = new Set(), sectionTotal = new Map();
+  const secName = el => el.getAttribute('data-track-section') || el.id || (el.getAttribute('aria-label') ? clip(el.getAttribute('aria-label'), 40) : '') ||
+    (el.querySelector('h1,h2,h3') ? clip(el.querySelector('h1,h2,h3').textContent, 40) : '') || '';
+  const endSection = (el, now) => {
+    const t0 = sectionStart.get(el); if (t0 == null) return;
+    sectionStart.delete(el);
+    const sec = (now - t0) / 1000;
+    if (sec >= 1) { const n = secName(el); sectionTotal.set(n, (sectionTotal.get(n) || 0) + sec); track('section_time', { section: n, seconds: Math.round(sec), page_path: path }); }
+  };
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(entries => {
+      const now = Date.now();
+      entries.forEach(en => {
+        const el = en.target, n = secName(el);
+        if (!n) return;
+        // In view = half of it visible, or (tall sections) it fills half the screen.
+        const inView = en.isIntersecting && (en.intersectionRatio >= 0.5 || en.intersectionRect.height >= innerHeight * 0.5);
+        if (inView && document.visibilityState === 'visible') {
+          if (!sectionStart.has(el)) sectionStart.set(el, now);
+          if (!sectionSeen.has(n)) { sectionSeen.add(n); track('section_view', { section: n, page_path: path }); }
+        } else endSection(el, now);
+      });
+    }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
+    const observed = new WeakSet();
+    const watch = () => document.querySelectorAll('[data-track-section], section, article, dialog, [role="dialog"], form').forEach(el => { if (!observed.has(el)) { observed.add(el); io.observe(el); } });
+    const startWatching = () => {
+      watch();
+      // Pages that swap views in place (flow v3, wish, pricing) add sections later.
+      let q = 0;
+      new MutationObserver(() => { if (!q) q = setTimeout(() => { q = 0; watch(); checkScroll(document); }, 300); }).observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.body) startWatching(); else document.addEventListener('DOMContentLoaded', startWatching);
+  }
+
+  // Form fields: which field was used, never what was typed
+  const fieldName = el => el.name || el.id || el.getAttribute('aria-label') || el.placeholder || el.type || el.tagName.toLowerCase();
+  document.addEventListener('focusin', e => { const el = e.target; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) track('field_focus', { field: clip(fieldName(el), 40), ...describe(el) }); }, true);
+  document.addEventListener('change', e => {
+    const el = e.target; if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    const p = { field: clip(fieldName(el), 40), ...describe(el) };
+    if (el.type === 'checkbox' || el.type === 'radio') p.state = String(el.checked);
+    else if (el.tagName === 'SELECT') p.option = clip(el.options[el.selectedIndex] && el.options[el.selectedIndex].text, 40);
+    else p.length = (el.value || '').length;
+    track('field_change', p);
+  }, true);
+
+  // Audio/video (voice notes, previews)
+  ['play', 'pause', 'ended'].forEach(type => document.addEventListener(type, e => {
+    const m = e.target; if (!m || !/^(AUDIO|VIDEO)$/.test(m.tagName)) return;
+    track('media_' + type, { media: m.tagName.toLowerCase(), position_sec: Math.round(m.currentTime || 0), duration_sec: isFinite(m.duration) ? Math.round(m.duration) : undefined, section: sectionOf(m), page_path: path });
+  }, true));
+
+  document.addEventListener('copy', () => track('copy', { page_path: path }), true);
+
+  // Errors the visitor hit
+  let errs = 0;
+  window.addEventListener('error', e => { if (errs++ < 5) track('js_error', { message: clip(e.message, 100), source: clip((e.filename || '').replace(location.origin, ''), 80), line: e.lineno || undefined, page_path: path }); });
+  window.addEventListener('unhandledrejection', e => { if (errs++ < 5) track('js_error', { message: clip(String(e.reason && (e.reason.message || e.reason)), 100), source: 'promise', page_path: path }); });
+
+  // Time on page: active (tab visible) seconds, and how far they scrolled
+  const t0 = Date.now(); let activeMs = 0, visibleSince = document.visibilityState === 'visible' ? t0 : null, left = false;
+  const leave = reason => {
+    const now = Date.now();
+    if (visibleSince != null) { activeMs += now - visibleSince; visibleSince = null; }
+    sectionStart.forEach((_, el) => endSection(el, now));
+    if (left) return; left = true;
+    track('page_leave', { reason, active_sec: Math.round(activeMs / 1000), total_sec: Math.round((now - t0) / 1000), max_scroll_pct: maxPagePct, page_scrolls: document.documentElement.scrollHeight > innerHeight + 4 ? 'yes' : 'no', sections_seen: sectionSeen.size, page_path: path, transport_type: 'beacon' });
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      track('tab_hidden', { active_sec: Math.round((activeMs + (visibleSince != null ? Date.now() - visibleSince : 0)) / 1000), page_path: path });
+      if (visibleSince != null) { activeMs += Date.now() - visibleSince; visibleSince = null; }
+      sectionStart.forEach((_, el) => endSection(el, Date.now()));
+    } else {
+      track('tab_visible', { page_path: path });
+      visibleSince = Date.now(); left = false;
+      // Restart section timers for what is on screen now.
+      if (io) document.querySelectorAll('[data-track-section], section, article, dialog, [role="dialog"], form').forEach(el => { io.unobserve(el); io.observe(el); });
+    }
+  });
+  window.addEventListener('pagehide', () => leave('pagehide'));
+  addEventListener('load', () => checkScroll(document));
 })();
