@@ -35,7 +35,19 @@
   (document.head || document.documentElement).appendChild(g);
   gtag('js', new Date());
   // Parameters sent with every event, including the automatic page_view.
-  gtag('set', { page_type: pageType, creator_id: creatorFromUrl || '(none)', signed_in: userId() ? 'yes' : 'no' });
+  // Batch price-test links (?o=<code>&f=<fan no>): every event carries the
+  // batch and the fan number from the link (flow.js keeps them 7 days, so
+  // the call and after-call pages still know). The fan number is the row in
+  // our own fan sheet, never a name or handle.
+  const BATCH = { a7k: '1_current_prices', b3m: '2_rs50_30min', c9p: '3_free2_then_rs50' };
+  const offerInfo = (() => { try {
+    const o = (params.get('o') || '').replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase(), f = (params.get('f') || '').replace(/\D/g, '').slice(0, 4);
+    if (o) return { o, f };
+    const s = JSON.parse(localStorage.getItem('ps_offer_' + (creatorFromUrl || '')) || 'null');
+    return s && s.o && Date.now() - s.t < 7 * 864e5 ? { o: s.o, f: s.f || '' } : null;
+  } catch (_) { return null; } })();
+  gtag('set', { page_type: pageType, creator_id: creatorFromUrl || '(none)', signed_in: userId() ? 'yes' : 'no',
+    offer: offerInfo ? offerInfo.o : '(none)', batch: offerInfo ? (BATCH[offerInfo.o] || offerInfo.o) : '(none)', fan_no: offerInfo && offerInfo.f ? offerInfo.f : '(none)' });
   GA_IDS.forEach(id => gtag('config', id, { user_id: userId() }));
 
   // GTM container (loads after gtag is configured).
