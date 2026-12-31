@@ -184,7 +184,7 @@
       $el('b', { class: 't', text: 'Ayyo, time aipotondi!' }),
       $el('div', { class: 's', text: 'Inkasepu matladadama?' }),
       $el('div', { class: 'opts' },
-        ...prices.map(p => $el('button', { type: 'button', onclick: () => onAdd(p) }, $el('big', { text: `+${p.minutes} min` }), $el('small', { text: `₹${p.price}` }))),
+        ...prices.map(p => $el('button', { type: 'button', onclick: () => onAdd(p) }, $el('big', { text: `+${p.minutes} min` }), $el('small', { text: `₹${p.price}${p.only ? ' only' : ''}` }))),
         $el('button', { class: 'bye', type: 'button', text: 'Vaddu, bye chepta', onclick: onBye })),
       $el('div', { class: 'n', text: 'Meeru pay chesetappudu tanu wait chestundi' }));
     return card;

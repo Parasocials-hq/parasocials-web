@@ -33,4 +33,5 @@ body{background:#111;color:#fff;font-family:'DM Sans',system-ui,sans-serif;-webk
     </div>
   </div>
 </main>
+<script>/* batch links (?o=&f=): pass them on to the pricing page */(function(){try{var q=new URLSearchParams(location.search),o=(q.get('o')||'').replace(/[^a-z0-9]/gi,'').slice(0,8),f=(q.get('f')||'').replace(/\D/g,'').slice(0,4);if(!o)return;document.querySelectorAll('a.start-session').forEach(function(a){a.href+='&o='+o+(f?'&f='+f:'')})}catch(e){}})();</script>
 </body></html>

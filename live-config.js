@@ -67,6 +67,18 @@ window.PARASOCIALS_LIVE = {
         { kind: 'roast', e: '🔥', name: 'Roast My Friend', price: 59, blurb: 'About a minute of her roasting them' },
         { kind: 'message', e: '💌', name: 'Personalised Message', price: 59, blurb: 'Your words, in her voice' },
       ],
+      // Price-test batch links for the top-fan DM test. prices must match
+      // the backend's config.offer_prices (that is what charges); trial must
+      // match config.offer_free_trial.
+      // Link: https://www.parasocials.co/checkout.html?id=sreemukhi&o=<code>&f=<fan no>
+      //   a7k  batch 1: today's modes and prices
+      //   b3m  batch 2: one package, 30 min for Rs 50, pick a mode
+      //   c9p  batch 3: 2 free minutes, then 30 min for Rs 50 with mode choice
+      offers: {
+        a7k: { prices: { 1: 19, 3: 59, 5: 99, 10: 189, 15: 279, 20: 379 } },
+        b3m: { prices: { 30: 50 }, style: 'modes' },
+        c9p: { prices: { 30: 50 }, style: 'modes', trial: 2 },
+      },
       defaultMinutes: 3,
       color: '#ff5fa2',
       tagline: 'Anchor · Actor · Your loudest cheerleader',

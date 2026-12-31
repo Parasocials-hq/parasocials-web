@@ -10,10 +10,33 @@
   const id = params.get('id') || ({ bhagyashree: 'bhagyashree-mote', vaishnavi: 'vaishnavi-chaitanya', hebah: 'hebah-patel' })[slug] || slug;
   const live = LIVE && LIVE.creators[id];
   const person = people[id];
+  // Price-test batch links (?o=<code>&f=<fan no>, codes in live.offers):
+  // remembered for 7 days on this device, shown as that batch's prices and
+  // sent in the payment notes so the backend charges the same (config.offer_prices).
+  const OFFER = (() => { try {
+    const offers = (live && live.offers) || {};
+    const o = (params.get('o') || '').toLowerCase(), f = (params.get('f') || '').replace(/\D/g, '').slice(0, 4);
+    if (o && offers[o]) localStorage.setItem('ps_offer_' + id, JSON.stringify({ o, f, t: Date.now() }));
+    const s = JSON.parse(localStorage.getItem('ps_offer_' + id) || 'null');
+    return s && offers[s.o] && Date.now() - s.t < 7 * 864e5 ? s : null;
+  } catch (_) { return null; } })();
+  if (OFFER) {
+    OFFER.cfg = live.offers[OFFER.o];
+    const tbl = OFFER.cfg.prices || {};
+    // Flat offers mark their price "only" (₹50 only); top-ups during a call
+    // are whatever this batch sells.
+    LIVE.packages = LIVE.packages.filter(p => tbl[p.minutes]).map(p => Object.assign({}, p, { price: tbl[p.minutes] }, OFFER.cfg.style ? { only: true } : {}));
+    const t = (LIVE.topups || []).filter(m => tbl[m]);
+    LIVE.topups = t.length ? t : LIVE.packages.map(p => p.minutes);
+  }
+  // The mode picked on a batch page whose one package covers every mode;
+  // the call sends it so she opens in that mode (stickiness.CALL_MODE).
+  const callMode = (m) => { try { if (m === undefined) return Number(localStorage.getItem('ps_mode_' + id)) || 0; if (m) localStorage.setItem('ps_mode_' + id, String(m)); else localStorage.removeItem('ps_mode_' + id); } catch (_) {} return 0; };
+  const offerNotes = () => (OFFER ? Object.assign({ offer: OFFER.o }, OFFER.f ? { fan: OFFER.f } : {}) : {});
 
   const $ = (sel, root = document) => root.querySelector(sel);
   // Analytics (analytics.js). A no-op if it didn't load.
-  const track = (event, data) => { try { window.psTrack && window.psTrack(event, { creator_id: id, ...data }); } catch (_) {} };
+  const track = (event, data) => { try { window.psTrack && window.psTrack(event, { creator_id: id, ...(OFFER ? { offer: OFFER.o } : {}), ...data }); } catch (_) {} };
   const priceOf = minutes => { const p = LIVE && LIVE.packages.find(x => x.minutes === minutes); return p ? p.price : undefined; };
   function el(tag, attrs = {}, ...children) {
     const n = document.createElement(tag);
@@ -459,7 +482,7 @@
       try { tab = window.open('', '_blank'); } catch (_) {}
       if (tab) { try { tab.document.write('<p style="font:18px sans-serif;padding:24px">Opening payment…</p>'); } catch (_) {} }
     }
-    const notes = { source: location.hostname, site_creator: id };
+    const notes = { source: location.hostname, site_creator: id, ...offerNotes() };
     if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
     const back = `${location.origin}/checkout.html?id=${encodeURIComponent(id)}&plink=1${kind === 'topup' ? '&topup=1' : ''}`;
     const extend = extendBookingId ? String(extendBookingId) : '';
@@ -606,7 +629,7 @@
     const value = priceOf(minutes);
     const items = itemsFor(minutes, kind, value);
     track('begin_checkout', { currency: 'INR', value, minutes, purchase_kind: kind, items });
-    const notes = { source: location.hostname, site_creator: id };
+    const notes = { source: location.hostname, site_creator: id, ...offerNotes() };
     if (extendBookingId) notes.extend_booking_id = String(extendBookingId);
     const order = await api('/payment/create-order', { method: 'POST', body: {
       duration_minutes: minutes, influencer_id: live.influencerId, provider_name: 'deepgram', currency: 'INR', notes,
@@ -641,5 +664,5 @@
     });
   }
 
-  window.PS = { LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet, arrivedByHistory, goBack, guestCheckout };
+  window.PS = { offer: OFFER, offerNotes, callMode, LIVE, live, person, id, track, $, el, icon, toast, getAuth, clearAuth, api, loadScript, activeBooking, signIn, pay, finishLinkPayment, openSheet, inAppBrowser, browserSheet, arrivedByHistory, goBack, guestCheckout };
 })();

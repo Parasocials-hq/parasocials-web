@@ -345,7 +345,8 @@
     setTimeout(() => { if (!connected && !ended) endCause = 'connect_timeout'; if (!connected && !ended) finish('The call couldn’t connect. Check your internet and try again.'); }, 20000);
     ws.binaryType = 'arraybuffer';
     const silence = new Int16Array(320).buffer;
-    const init = { token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: !V3 };
+    const mode = window.PS.callMode ? window.PS.callMode() : 0;
+    const init = { token: a.token, influencer_id: live.influencerId, language, transcripts: false, suggestions: !V3, ...(mode ? { mode } : {}) };
     ws.onopen = () => ws.send(JSON.stringify(init));
 
     worklet.port.onmessage = ({ data }) => {

@@ -17,7 +17,27 @@
     PACKS = (live.roles || []).map(r => Object.assign({}, LIVE.packages.find(p => p.minutes === r.m) || {}, { role: r })).filter(p => p.price);
     document.body.classList.add('v3');
   }
-  let pkg = PACKS.find(p => p.minutes === live.defaultMinutes) || PACKS.find(p => p.highlight || (p.role && p.role.best)) || PACKS[0];
+  // Batch links (live.offers, flow.js): one package covers every mode.
+  // 'single' shows just that package; 'modes' keeps the mode cards, all at
+  // the one price, after an optional free trial call.
+  const OFF = window.PS.offer, STYLE = V3 && OFF && OFF.cfg ? OFF.cfg.style || null : null;
+  const trialKey = 'ps_trial_' + id;
+  const trialUsed = () => { try { return !!localStorage.getItem(trialKey); } catch (_) { return false; } };
+  const trial = STYLE === 'modes' && OFF.cfg.trial && !trialUsed() ? OFF.cfg.trial : 0;
+  if (STYLE) {
+    const one = LIVE.packages[0];
+    PACKS = STYLE === 'modes' ? (live.roles || []).filter(r => r.m > 1).map(r => Object.assign({}, one, { role: r }))
+      : [Object.assign({}, one, { role: { name: `${one.minutes} minutes`, cta: `Call ${first}` } })];
+  }
+  let pkg = (STYLE ? PACKS.find(p => p.role && p.role.tag) : null) || PACKS.find(p => p.minutes === live.defaultMinutes) || PACKS.find(p => p.highlight || (p.role && p.role.best)) || PACKS[0];
+  // Batch pages: the price card on top shows the chosen mode under ₹50.
+  const ymEm = el('span', { class: 'em', 'aria-hidden': 'true' }), ymName = el('b');
+  const ymBox = el('div', { class: 'v3x-ym' }, ymEm, el('div', {}, el('small', { text: 'Your mode' }), ymName));
+  const setYm = bump => {
+    ymEm.textContent = (pkg.role && pkg.role.e) || ''; ymName.textContent = (pkg.role && pkg.role.name) || '';
+    if (bump) { ymBox.classList.remove('bump'); void ymBox.offsetWidth; ymBox.classList.add('bump'); }
+  };
+  if (STYLE === 'modes') setYm(false);
   let busy = false, busyText = 'Opening payment…';
   track('pricing_view', { signed_in: getAuth() ? 'yes' : 'no' });
 
@@ -35,13 +55,15 @@
   const resume = el('a', { class: 'resume', hidden: true, href: '#' });
   // Flow v3 mode cards: emoji, mode name, "₹59 · 3 min", optional tag.
   const cards = V3 ? PACKS.map(p => {
-    const b = el('button', { class: 'v3-mode', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': `${p.role.name}, ₹${p.price}, ${p.minutes} minutes` },
+    const priceText = trial ? `Free ${trial} min` : `₹${p.price}${p.only ? ' only' : ''}`;
+    const b = el('button', { class: STYLE ? 'v3-mode v3x-tile' : 'v3-mode', type: 'button', role: 'radio', 'aria-checked': String(p === pkg), 'aria-label': STYLE ? p.role.name : `${p.role.name}, ${priceText}, ${trial || p.minutes} minutes` },
       p.role.tag ? el('span', { class: 'tag', 'aria-hidden': 'true', text: `⭐ ${p.role.tag}` }) : null,
       el('span', { class: 'em', 'aria-hidden': 'true', text: p.role.e }),
       el('b', { 'aria-hidden': 'true', text: p.role.name }),
-      el('small', { 'aria-hidden': 'true' }, el('strong', { text: `₹${p.price}` }), ` · ${p.minutes} min`));
+      STYLE ? null : el('small', { 'aria-hidden': 'true' }, el('strong', { text: priceText }), ` · ${p.minutes} min`));
     b.addEventListener('click', () => {
       pkg = p; cards.forEach(c => c.setAttribute('aria-checked', String(c === b))); paint();
+      if (STYLE) setYm(true);
       track('package_selected', { minutes: p.minutes, value: p.price, currency: 'INR', role: p.role.name });
     });
     return b;
@@ -81,16 +103,27 @@
         el('a', { class: 'icon-btn', href: `/${id}`, 'aria-label': 'Back', onclick: e => { e.preventDefault(); goBack(`/${id}`); } }, icon('back')),
         el('span', { class: 'brand' }, el('img', { src: 'assets/brand/logo-light.svg', alt: 'parasocials' })),
         el('span', { class: 'topbar-gap' })),
-      el('div', { class: 'v3m-head' },
+      STYLE === 'modes' ? '' : el('div', { class: 'v3m-head' },
         el('img', { src: `assets/${person.photo}`, alt: '' }),
-        el('h1', { class: 'h' }, `Make ${first}`, el('br'), 'your…')),
+        STYLE === 'single' ? el('h1', { class: 'h' }, 'Talk to', el('br'), first) : el('h1', { class: 'h' }, `Make ${first}`, el('br'), 'your…')),
       resume,
-      el('div', { class: 'v3m-grid', role: 'radiogroup', 'aria-label': 'Choose a mode' }, cards),
-      (live.wishes || []).length ? el('div', { class: 'v3m-wishes' },
+      STYLE === 'modes' ? el('div', { class: 'v3x-offer' },
+        trial ? el('span', { class: 'v3x-rib', text: `🎁 First ${trial} minutes FREE` }) : '',
+        el('div', { class: 'v3x-p' }, el('b', { text: `₹${PACKS[0].price}` }), el('em', { text: 'only' }), el('span', { text: `${PACKS[0].minutes} min` })),
+        el('p', { class: 'v3x-sub', text: trial ? `after your free ${trial} minutes · any mode` : 'One price for every mode' }),
+        ymBox) : '',
+      STYLE === 'modes' ? el('p', { class: 'v3x-pick', text: 'Pick your mode' }) : '',
+      STYLE === 'single' ? el('div', { class: 'v3o-one' },
+        el('p', { class: 'v3o-price' }, el('b', { text: `₹${PACKS[0].price}` }), el('span', { text: ' only' })),
+        el('p', { class: 'v3o-mins', text: `${PACKS[0].minutes} minutes with ${first}` }),
+        el('p', { class: 'v3o-sub', text: 'Talk about anything. Every mode is included:' }),
+        el('div', { class: 'v3o-modes' }, (live.roles || []).filter(r => r.m > 1).map(r => el('span', { text: `${r.e} ${r.name}` }))))
+        : el('div', { class: 'v3m-grid', role: 'radiogroup', 'aria-label': 'Choose a mode' }, cards),
+      !STYLE && (live.wishes || []).length ? el('div', { class: 'v3m-wishes' },
         el('p', { class: 'v3m-wl', text: `🎁 Or send a wish in ${first}’s voice` }),
         el('div', { class: 'v3m-wrow' }, live.wishes.map(w => el('a', { class: 'v3m-wish', href: `/wish?k=${w.kind}`, onclick: () => track('wish_entry_click', { kind: w.kind }) },
-          el('span', { class: 'em', 'aria-hidden': 'true', text: w.e }), el('b', { text: w.name }), el('small', { text: `₹${w.price}` }))))) : null,
-      haveTime,
+          el('span', { class: 'em', 'aria-hidden': 'true', text: w.e }), el('b', { text: w.name }), el('small', { text: `₹${w.price}` }))))) : '',
+      haveTime || '',
       el('p', { class: 'v3m-trust', text: `AI voice, made with ${first}’s permission` }));
   } else root.append(...[
     el('div', { class: 'topbar' },
@@ -107,11 +140,64 @@
   document.body.append(el('div', { class: 'dock' }, el('div', { class: 'dock-inner' }, cta)));
 
   function paint() {
-    if (V3) cta.replaceChildren(...(busy ? [document.createTextNode(busyText)] : [icon('phone'), document.createTextNode(`${pkg.role.cta} · ₹${pkg.price}`)]));
+    const label = STYLE === 'single' ? `Call ${first} · ₹${pkg.price} only` : trial ? `Start my free ${trial} min · ${pkg.role.name}`
+      : `${pkg.role.cta} · ₹${pkg.price}${pkg.only ? ' only' : ''}`;
+    if (V3) cta.replaceChildren(...(busy ? [document.createTextNode(busyText)] : [icon('phone'), document.createTextNode(label)]));
     else cta.replaceChildren(icon('phone'), document.createTextNode(busy ? busyText : `Call for ${pkg.minutes} min · ₹${pkg.price}`));
     cta.disabled = busy;
   }
   paint();
+
+  // Batch pages: a ~4 s intro that sells the offer, then the modes. Once per
+  // tab session; never on a return from payment or a Back/Forward visit.
+  (function offerIntro() {
+    if (STYLE !== 'modes') return;
+    if (new URLSearchParams(location.search).get('plink') || arrivedByHistory()) return;
+    const key = 'ps_intro_' + id + (trial ? '_t' : '');
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (_) {}
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const price = PACKS[0].price, mins = PACKS[0].minutes;
+    let body;
+    if (trial) {
+      const cols = ['#C9ED42', '#ff5fa2', '#ffffff', '#5aa9ff', '#f4b73f'];
+      const bits = Array.from({ length: 22 }, (_, i) => {
+        const a = (i / 22) * Math.PI * 2, d = 90 + (i % 4) * 22;
+        return `<i style="background:${cols[i % 5]};--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d - 30)}px;--r:${i * 47}deg"></i>`;
+      }).join('');
+      body = `<div class="v3x-gift v3x-k" style="animation-delay:.05s"><div class="box"></div><div class="lid"></div><div class="conf">${bits}</div></div>
+        <p class="v3x-eye v3x-k" style="animation-delay:.7s">Surprise! Meeku vachindi</p>
+        <p class="v3x-big v3x-k" style="animation-delay:.85s"><span class="cnt">0</span><small>min</small></p>
+        <span class="v3x-stamp">FREE</span>
+        <p class="v3x-then v3x-k" style="animation-delay:2.1s">Nachithe, <b>${mins} minutes for just ₹${price}</b>. Any mode.</p>`;
+    } else {
+      body = `<p class="v3x-eye v3x-k" style="animation-delay:.05s">${first} tho matladandi</p>
+        <div class="v3x-ring v3x-k" style="animation-delay:.1s"><svg viewBox="0 0 160 160" aria-hidden="true"><circle class="bg" cx="80" cy="80" r="70"/><circle class="fg" cx="80" cy="80" r="70"/></svg>
+          <div class="mid"><b class="cnt">0</b><span>minutes</span></div></div>
+        <p class="v3x-price">₹${price}<small>only</small></p>
+        <p class="v3x-then v3x-k" style="animation-delay:2.2s">Any mode. Talk about anything. <b>One price.</b></p>`;
+    }
+    const ov = el('div', { class: 'v3x-intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': trial ? `${trial} free minutes with ${first}` : `${mins} minutes with ${first} for ₹${price}` });
+    ov.innerHTML = `<div class="v3x-who"><img src="assets/${person.photo}" alt=""></div><div class="v3x-body">${body}</div>
+      <div class="v3x-bar"><i></i></div><div class="v3x-next"><button type="button" class="v3x-go">Pick your mode →</button></div>`;
+    document.body.append(ov);
+    void ov.offsetWidth; ov.classList.add('play');
+    const cnt = ov.querySelector('.cnt'), to = trial || mins, dur = trial ? 500 : 1300, wait = trial ? 850 : 300;
+    if (reduce) cnt.textContent = to;
+    else setTimeout(() => {
+      const t0 = performance.now();
+      const tick = t => { const k = Math.min(1, (t - t0) / dur); cnt.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }, wait);
+    let done = false;
+    const close = how => {
+      if (done) return; done = true; clearTimeout(timer);
+      track('offer_intro_done', { how, kind: trial ? 'free_trial' : 'flat_price' });
+      ov.classList.add('out'); setTimeout(() => ov.remove(), 350);
+    };
+    const timer = setTimeout(() => close('auto'), 4700);
+    ov.querySelector('.v3x-go').addEventListener('click', () => close('tap'));
+    track('offer_intro_shown', { kind: trial ? 'free_trial' : 'flat_price' });
+  })();
 
   // Signed in with talk time left: straight to the call, no extra button.
   // Guarded so a call page that bounces back here can never loop.
@@ -171,8 +257,37 @@
     setTimeout(() => { try { window.close(); } catch (_) {} }, 1500);
   }
 
+  // Batch 3: the free trial call. Needs an account (the booking is theirs);
+  // the server allows it once per account and once per fan link.
+  async function startTrial() {
+    track('trial_click', { role: pkg.role.name });
+    try {
+      if (!getAuth()) await signIn({ title: `Talk to ${first} free`, sub: `Sign in to start your free ${trial} minutes.` });
+      window.PS.callMode(pkg.role.m);
+      const booked = await activeBooking().catch(() => null);
+      if (booked && goToBooking(booked, 'trial_has_time', true)) return;
+      busy = true; busyText = `Calling ${first}…`; paint();
+      const r = await window.PS.api('/payment/free-trial', { method: 'POST', body: { influencer_id: live.influencerId, offer: OFF.o, fan: OFF.f || '' } });
+      try { localStorage.setItem(trialKey, '1'); } catch (_) {}
+      track('trial_started', { minutes: r.minutes, role: pkg.role.name });
+      location.replace(`./call.html?id=${encodeURIComponent(id)}&booking=${r.booking_id}`);
+    } catch (e) {
+      busy = false; paint();
+      if (/already used/i.test((e && e.message) || '')) {
+        try { localStorage.setItem(trialKey, '1'); } catch (_) {}
+        track('trial_already_used');
+        toast(`Your free minutes are used. ${PACKS[0].minutes} minutes for just ₹${PACKS[0].price}!`, 'info', 6000);
+        setTimeout(() => location.reload(), 1800);
+        return;
+      }
+      if (!e.quiet) toast(e.message, 'error', 6000);
+    }
+  }
+
   cta.addEventListener('click', async () => {
     if (busy) return;
+    if (trial) return startTrial();
+    if (STYLE) window.PS.callMode(STYLE === 'modes' ? pkg.role.m : 0);
     track('pay_button_click', { minutes: pkg.minutes, value: pkg.price, currency: 'INR', language: lang, signed_in: getAuth() ? 'yes' : 'no' });
     try {
       // Pay first, sign in after (when sign-in will work on the way back).
