@@ -50,6 +50,9 @@
     }
   ],
   "redirects": [
+    { "source": "/bhagyashree", "destination": "/explore", "permanent": false },
+    { "source": "/bhagyashree-mote", "destination": "/explore", "permanent": false },
+    { "source": "/bhagyashree-mote.html", "destination": "/explore", "permanent": false },
     {
       "source": "/orry",
       "destination": "https://demos.parasocials.co/orry/",
